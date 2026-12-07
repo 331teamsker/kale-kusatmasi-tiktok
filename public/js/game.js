@@ -157,6 +157,7 @@ const G = {
   power: { def: 0, atk: 0 },
   members: { def: 0, atk: 0 },
   likeAcc: { def: 0, atk: 0 },
+  totalLikes: 0,
   wins: { def: 0, atk: 0 },
   shake: 0, flash: null, paused: false,
   passiveT: 3, waveT: 14, towerT: [0.5, 1.1],
@@ -747,15 +748,28 @@ function giftImage(url) {
 
 const DEF_WORDS = ['1', 'koru', 'k', 'defend', '🛡', '🛡️', 'koruyucu', 'savun'];
 const ATK_WORDS = ['2', 'yık', 'yik', 'y', 'attack', '💀', 'yıkıcı', 'yikici', 'saldır', 'saldir'];
+function parseTeamChat(raw) {
+  const c = String(raw || '').trim().toLocaleLowerCase('tr').replace(/^[!./]+/, '').replace(/[!.?]+$/, '').trim();
+  if (!c) return null;
+  if (DEF_WORDS.includes(c) || /^1+(\s|$)/.test(c) || /\b(koru|savun|koruyucu|defend)\b/.test(c)) return 'def';
+  if (ATK_WORDS.includes(c) || /^2+(\s|$)/.test(c) || /\b(yık|yik|yıkıcı|yikici|saldır|saldir|attack)\b/.test(c)) return 'atk';
+  return null;
+}
 function handleEvent(evt) {
   if (!evt || !evt.type) return;
   G.stats.events++;
   const user = evt.user || { id: 'anon', nickname: 'İzleyici' };
   switch (evt.type) {
     case 'chat': {
-      const c = String(evt.comment || '').trim().toLocaleLowerCase('tr').replace(/[!.?]+$/, '').replace(/^!/, '');
-      if (DEF_WORDS.includes(c)) setTeam(user, 'def');
-      else if (ATK_WORDS.includes(c)) setTeam(user, 'atk');
+      const picked = parseTeamChat(evt.comment);
+      if (picked) {
+        const prev = G.teams.get(user.id);
+        if (prev === picked) {
+          addToast(user, picked, `zaten ${TEAM[picked].name} takımında ${TEAM[picked].icon}`, null, 2.0);
+        } else {
+          setTeam(user, picked);
+        }
+      }
       break;
     }
     case 'gift': {
@@ -775,8 +789,9 @@ function handleEvent(evt) {
     }
     case 'like': {
       const team = G.teams.get(user.id) || 'def';
-      const n = Math.min(evt.count || 1, 100);
+      const n = Math.max(1, Math.min(evt.count || 1, 200));
       G.likeAcc[team] += n;
+      G.totalLikes = Math.max(G.totalLikes + n, Number(evt.total || 0));
       for (let i = 0; i < Math.min(n, 6); i++) G.hearts.push({ x: rand(940, 1050), y: 1480, vx: rand(-40, 20), vy: rand(-260, -160), life: rand(1.4, 2.2), max: 2, size: rand(26, 40), hue: team === 'def' ? rand(330, 360) : rand(0, 20), wob: rand(0, 6) });
       if (G.hearts.length > 60) G.hearts.splice(0, G.hearts.length - 60);
       while (G.likeAcc[team] >= 30) {
@@ -787,8 +802,10 @@ function handleEvent(evt) {
           const enemies = G.units.filter((u) => u.team === 'atk' && !u.dead);
           for (let i = 0; i < Math.min(4, enemies.length); i++) fireArrow({ x: 540, y: 1030 }, enemies[randi(0, enemies.length - 1)], 40, user, '#ff9ecf');
           healCastle(G.castle.max * 0.004, false);
+          addToast(user, 'def', '30 Beğeni! ➜ Ok Yağmuru ❤️', null, 2.4);
         } else {
           G.projectiles.push({ kind: 'fireball', sx: rand(100, 980), sy: HORIZON, tx: rand(330, 750), ty: rand(1150, 1300), t: 0, dur: 0.9, dmg: G.castle.max * 0.005, size: 14 });
+          addToast(user, 'atk', '30 Beğeni! ➜ Ateş Topu ❤️', null, 2.4);
         }
       }
       break;
@@ -1708,7 +1725,8 @@ function drawBottomPanel(c) {
   c.fillStyle = TEAM.atk.color; c.fillText('2 = YIK 💀', 810, py + 38);
   c.globalAlpha = 1;
   c.font = `700 22px ${FONT}`; c.fillStyle = '#d4cef0';
-  c.fillText('Hediye at, takımına güç gönder! ❤️ Beğeniler de sayılır • Takımsız hediye = KORU', 540, py + 76);
+  const curLike = Math.max(G.likeAcc.def, G.likeAcc.atk);
+  c.fillText(`Hediye at, güç gönder! ❤️ Beğeni: ${fmt(G.totalLikes)} (${curLike}/30) • Takımsız = KORU`, 540, py + 76);
 
   // kademe kartları
   const cy = py + 98, cw = 166, ch = 206, gap = 7.2;
