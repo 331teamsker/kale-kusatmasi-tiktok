@@ -23,15 +23,16 @@ const settings = {
   sound: true,
   passiveEnemies: true,
   showRightGuide: true,
+  tts: true,
 };
 
 const TIERS = [
-  { min: 1,     key: 'rose',   icon: '🌹', label: '1',      name: 'Gül',            def: '1 Şövalye',   atk: '2 Goblin' },
-  { min: 5,     key: 'heart',  icon: '🫰', label: '5',      name: 'Parmak Kalp',    def: '3 Okçu',      atk: '2 Ork' },
-  { min: 30,    key: 'donut',  icon: '🍩', label: '30',     name: 'Donut',          def: 'Can+Kalkan',  atk: 'Dev Trol' },
-  { min: 500,   key: 'gun',    icon: '🔫', label: '500',    name: 'Para Tabancası', def: 'Yıldırım',    atk: 'Meteor' },
-  { min: 1000,  key: 'galaxy', icon: '🌌', label: '1.000',  name: 'Galaksi',        def: 'Altın Ejder', atk: 'Kara Ejder' },
-  { min: 29999, key: 'lion',   icon: '🦁', label: '29.999', name: 'Aslan',          def: 'KUTSAL',      atk: 'KIYAMET' },
+  { min: 1,    key: 'rose',   icon: '🌹', label: '1',     name: 'Gül',            def: '2 Şövalye',   atk: '3 Goblin' },
+  { min: 5,    key: 'heart',  icon: '🫰', label: '5',     name: 'Parmak Kalp',    def: '3 Okçu',      atk: '3 Ork' },
+  { min: 30,   key: 'donut',  icon: '🍩', label: '30',    name: 'Donut',          def: 'Can+Kalkan',  atk: 'Dev Trol' },
+  { min: 99,   key: 'cap',    icon: '🎩', label: '99',    name: 'Şapka',          def: 'Yıldırım',    atk: 'Meteor' },
+  { min: 500,  key: 'gun',    icon: '🔫', label: '500',   name: 'Para Tabancası', def: 'Altın Ejder', atk: 'Kara Ejder' },
+  { min: 1000, key: 'galaxy', icon: '🌌', label: '1.000', name: 'Galaksi',        def: 'KUTSAL',      atk: 'KIYAMET' },
 ];
 // Vektörel HD Hediye İkonları (128x128 keskin önbellek)
 const tierCanvases = TIERS.map((t) => {
@@ -76,6 +77,11 @@ const tierCanvases = TIERS.map((t) => {
       g.fillRect(Math.cos(a) * 26 - 4, Math.sin(a) * 26 - 2, 9, 4);
       g.fillRect(Math.cos(a + 0.8) * 30 - 3, Math.sin(a + 0.8) * 30 - 2, 8, 4);
     });
+  } else if (t.key === 'cap') {
+    g.fillStyle = '#3b82f6'; g.strokeStyle = '#bfdbfe'; g.lineWidth = 3;
+    g.beginPath(); g.ellipse(0, 14, 42, 14, -0.1, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = '#1d4ed8'; g.beginPath(); g.arc(0, 8, 28, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#ffd23f'; g.fillRect(-26, 2, 52, 8);
   } else if (t.key === 'gun') {
     g.save(); g.rotate(-0.2);
     g.fillStyle = '#ff5ca8'; g.strokeStyle = '#ffd1e6'; g.lineWidth = 3;
@@ -237,12 +243,14 @@ const G = {
   members: { def: 0, atk: 0 },
   likeAcc: { def: 0, atk: 0 },
   goalAcc: { def: 0, atk: 0 },
+  combo: { count: 0, timer: 0, maxT: 8 },
   totalLikes: 0,
   wins: { def: 0, atk: 0 },
   shake: 0, flash: null, paused: false,
   passiveT: 3, waveT: 14, towerT: [0.5, 1.1],
   lastWinner: null, mvp: null, lastChamp: null, lastAlarm: 0,
-  stats: { gifts: 0, spawned: 0, events: 0 },
+  clickMarkers: [],
+  stats: { gifts: 0, spawned: 0, events: 0, clicks: 0 },
   connected: false,
 };
 window.GAME = G;
@@ -440,7 +448,7 @@ function applyGift(team, tier, count, user, gift) {
   const run = () => {
     if (team === 'def') {
       switch (tier) {
-        case 0: queueSpawn('knight', owner, count); break;
+        case 0: queueSpawn('knight', owner, 2 * count); break;
         case 1: queueSpawn('archer', owner, 3 * count); break;
         case 2:
           healCastle(G.castle.max * 0.08 * count);
@@ -453,8 +461,8 @@ function applyGift(team, tier, count, user, gift) {
       }
     } else {
       switch (tier) {
-        case 0: queueSpawn('goblin', owner, 2 * count); break;
-        case 1: queueSpawn('orc', owner, 2 * count); break;
+        case 0: queueSpawn('goblin', owner, 3 * count); break;
+        case 1: queueSpawn('orc', owner, 3 * count); break;
         case 2: queueSpawn('troll', owner, count); SFX.roar(); break;
         case 3: for (let i = 0; i < count; i++) G.effectQueue.push({ type: 'meteor', owner }); break;
         case 4: queueSpawn('ddragon', owner, count); SFX.roar(); break;
@@ -859,11 +867,25 @@ function handleEvent(evt) {
       const count = Math.max(1, Math.min(500, evt.count || 1));
       const team = teamOf(user);
       const tier = tierOf(g.diamonds);
+      // Hediye Kombo Barı (8 sn içinde arka arkaya hediye atıldıkça güç artar!)
+      G.combo.count += count;
+      G.combo.timer = G.combo.maxT;
+      const comboMul = G.combo.count >= 20 ? 3 : G.combo.count >= 8 ? 2 : 1;
       const frenzyMul = G.phase === 'battle' && G.timeLeft <= 30 ? 2 : 1;
-      const effCount = Math.min(500, count * frenzyMul);
+      const effCount = Math.min(500, count * frenzyMul * (tier <= 1 ? comboMul : 1));
       G.stats.gifts += count;
       addScore(user, team, g.diamonds * count);
       applyGift(team, tier, effCount, user, g);
+      // Sesli okuma (TTS) - orta/büyük hediyelerde
+      if (settings.tts && g.diamonds >= 30 && typeof speechSynthesis !== 'undefined') {
+        try {
+          if (!speechSynthesis.speaking) {
+            const ut = new SpeechSynthesisUtterance(`${user.nickname}, ${g.name} gönderdi!`);
+            ut.lang = 'tr-TR'; ut.rate = 1.15; ut.volume = 0.7;
+            speechSynthesis.speak(ut);
+          }
+        } catch {}
+      }
       // Süper Dalga Hedef Barı (her hediye doldurur!)
       G.goalAcc[team] += Math.max(1, Math.min(25, count));
       if (G.goalAcc[team] >= 25) {
@@ -1761,14 +1783,37 @@ function drawHUD(c) {
 
   drawBottomPanel(c);
   if (settings.showRightGuide) drawRightGuide(c);
-  if (G.lastChamp && G.lastChamp.user) {
+  // Kombo barı & Boss can barı
+  if (G.combo.timer > 0 && G.combo.count >= 2) {
+    const pct = clamp(G.combo.timer / G.combo.maxT, 0, 1);
+    const mult = G.combo.count >= 20 ? '3x GÜÇ!' : G.combo.count >= 8 ? '2x GÜÇ!' : 'KOMBO!';
+    c.save();
+    c.fillStyle = 'rgba(15,10,30,0.88)'; rr(c, 330, 314, 420, 36, 18); c.fill();
+    c.fillStyle = G.combo.count >= 8 ? '#ff9f1c' : '#ffd23f'; rr(c, 334, 318, Math.max(24, 412 * pct), 28, 14); c.fill();
+    c.font = `900 18px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.lineWidth = 4; c.strokeStyle = '#000';
+    const ct = `🔥 ${G.combo.count}x HEDİYE KOMBO • ${mult}`;
+    c.strokeText(ct, 540, 333); c.fillStyle = '#fff'; c.fillText(ct, 540, 333);
+    c.restore();
+  }
+  const activeBoss = G.units.find((u) => !u.dead && u.kind === 'boss');
+  if (activeBoss) {
+    const bp = clamp(activeBoss.hp / activeBoss.maxHp, 0, 1);
+    c.save();
+    c.fillStyle = 'rgba(20,0,10,0.88)'; rr(c, 260, 356, 560, 34, 17); c.fill();
+    c.fillStyle = '#e11d48'; rr(c, 264, 360, Math.max(20, 552 * bp), 26, 13); c.fill();
+    c.strokeStyle = '#fda4af'; c.lineWidth = 2; rr(c, 260, 356, 560, 34, 17); c.stroke();
+    c.font = `900 17px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#fff'; c.fillText(`👹 İBLİS LORDU: ${fmt(activeBoss.hp)} / ${fmt(activeBoss.maxHp)}`, 540, 374);
+    c.restore();
+  } else if (G.lastChamp && G.lastChamp.user) {
     c.save();
     c.font = `800 18px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
     const txt = `👑 SON TURUN ŞAMPİYONU: ${fitText(c, G.lastChamp.user.nickname, 260)}`;
     const w = Math.min(460, c.measureText(txt).width + 40);
-    c.fillStyle = 'rgba(20,16,42,0.85)'; rr(c, 540 - w / 2, 312, w, 30, 15); c.fill();
+    c.fillStyle = 'rgba(20,16,42,0.85)'; rr(c, 540 - w / 2, 356, w, 30, 15); c.fill();
     c.strokeStyle = '#ffd23f'; c.lineWidth = 1.8; c.stroke();
-    c.fillStyle = '#ffe28a'; c.fillText(txt, 540, 328);
+    c.fillStyle = '#ffe28a'; c.fillText(txt, 540, 372);
     c.restore();
   }
   drawToasts(c);
@@ -2058,6 +2103,11 @@ function update(dt) {
   if (banner) banner.life -= dt;
   for (const t of G.toasts) { t.t += dt; t.life -= dt; }
   G.toasts = G.toasts.filter((t) => t.life > 0);
+  if (G.combo.timer > 0) { G.combo.timer -= dt; if (G.combo.timer <= 0) G.combo.count = 0; }
+  for (let i = G.clickMarkers.length - 1; i >= 0; i--) {
+    G.clickMarkers[i].life -= dt;
+    if (G.clickMarkers[i].life <= 0) G.clickMarkers.splice(i, 1);
+  }
   for (let i = 0; i < 6; i++) G.tierPulse[i] = Math.max(0, G.tierPulse[i] - dt * 1.2);
   G.castle.flash = Math.max(0, G.castle.flash - dt * 4);
   if (G.flash) G.flash.a = Math.max(0, G.flash.a - dt * 1.8);
@@ -2164,6 +2214,14 @@ function render(dt) {
   for (const u of sorted) drawUnit(c, u);
   drawShield(c);
   drawProjectiles(c);
+  // Tıklama nişangahları (yayıncı ok atışı)
+  for (const m of G.clickMarkers) {
+    const a = m.life / 0.45;
+    c.save(); c.globalAlpha = a; c.strokeStyle = '#ffe28a'; c.lineWidth = 3;
+    c.beginPath(); c.arc(m.x, m.y, 18 * (1.4 - a * 0.4), 0, Math.PI * 2); c.stroke();
+    c.beginPath(); c.moveTo(m.x - 10, m.y); c.lineTo(m.x + 10, m.y); c.moveTo(m.x, m.y - 10); c.lineTo(m.x, m.y + 10); c.stroke();
+    c.restore();
+  }
   drawRings(c, dt);
   drawParticles(c, dt);
   drawBolts(c, dt);
@@ -2239,12 +2297,44 @@ function applySettings(g) {
   if (typeof g.sound === 'boolean') { settings.sound = g.sound; SFX.setEnabled(g.sound); }
   if (typeof g.passiveEnemies === 'boolean') settings.passiveEnemies = g.passiveEnemies;
   if (typeof g.showRightGuide === 'boolean') settings.showRightGuide = g.showRightGuide;
+  if (typeof g.tts === 'boolean') settings.tts = g.tts;
 }
 
-// Ses kilidi
+// Yayıncı tıklayarak ok atma (her tıklamada nişan alınan noktaya ok fırlatır!)
+let lastClickShot = 0;
+function shootAtPointer(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const wx = (clientX - rect.left - stageX) / stageScale;
+  const wy = (clientY - rect.top - stageY) / stageScale;
+  if (wx < 0 || wx > W || wy < HORIZON - 80 || wy > 1480) return;
+  const now = performance.now();
+  if (now - lastClickShot < 90) return;
+  lastClickShot = now;
+  G.stats.clicks++;
+  G.clickMarkers.push({ x: wx, y: wy, life: 0.45 });
+  // Tıklanan yere en yakın düşmanı bul, yoksa doğrudan tıklanan noktaya ok at
+  let best = null, bd = 95 * 95;
+  for (const u of G.units) {
+    if (u.dead || u.team !== 'atk') continue;
+    const d = (u.x - wx) ** 2 + (u.y - u.alt - wy) ** 2;
+    if (d < bd) { bd = d; best = u; }
+  }
+  const from = { x: wx < 540 ? CASTLE_X + 105 : CASTLE_X + 535, y: CASTLE_Y + 110 };
+  if (best) {
+    fireArrow(from, best, 38, { id: 'streamer', nickname: settings.streamerName, avatar: '' }, '#ffd23f');
+  } else {
+    G.projectiles.push({ kind: 'arrow', sx: from.x, sy: from.y, target: null, tx: wx, ty: wy, t: 0, dur: 0.32, dmg: 0, arc: 45, color: '#ffd23f' });
+    SFX.arrow();
+  }
+}
+
+// Ses kilidi & yayıncı ok atışı
 const hint = document.getElementById('soundHint');
 function unlock() { SFX.unlock(); setTimeout(() => { if (!SFX.isLocked()) hint.style.display = 'none'; }, 200); }
-window.addEventListener('pointerdown', unlock);
+window.addEventListener('pointerdown', (e) => {
+  unlock();
+  if (e.target === canvas) shootAtPointer(e.clientX, e.clientY);
+});
 window.addEventListener('keydown', (e) => {
   unlock();
   // Yerel test kısayolları (yalnızca ?debug=1 iken)

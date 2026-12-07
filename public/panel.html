@@ -126,6 +126,7 @@
     <label class="chk"><input type="checkbox" id="setSound" checked> Ses efektleri</label>
     <label class="chk"><input type="checkbox" id="setPassive" checked> Pasif düşman dalgaları (kale hep baskı altında)</label>
     <label class="chk"><input type="checkbox" id="setRightGuide" checked> Sağ taraf hediye rehberi</label>
+    <label class="chk"><input type="checkbox" id="setTts" checked> Sesli hediye okuma (TTS, 30+ 💎)</label>
     <button class="gold" id="btnSave" style="margin-top:14px;width:100%">💾 Ayarları Uygula</button>
   </section>
 
@@ -151,12 +152,12 @@ const socket = io();
 const $ = (id) => document.getElementById(id);
 let simTeam = 'def';
 const TIERS = [
-  { d: 1, n: 'Gül', i: '🌹', def: '1 Şövalye', atk: '2 Goblin' },
-  { d: 5, n: 'Parmak Kalp', i: '🫰', def: '3 Okçu', atk: '2 Ork' },
+  { d: 1, n: 'Gül', i: '🌹', def: '2 Şövalye', atk: '3 Goblin' },
+  { d: 5, n: 'Parmak Kalp', i: '🫰', def: '3 Okçu', atk: '3 Ork' },
   { d: 30, n: 'Donut', i: '🍩', def: 'Can+Kalkan', atk: 'Dev Trol' },
-  { d: 500, n: 'Para Tabancası', i: '🔫', def: 'Yıldırım', atk: 'Meteor' },
-  { d: 1000, n: 'Galaksi', i: '🌌', def: 'Altın Ejder', atk: 'Kara Ejder' },
-  { d: 29999, n: 'Aslan', i: '🦁', def: 'Kutsal Kalkan', atk: 'Kıyamet' },
+  { d: 99, n: 'Şapka', i: '🎩', def: 'Yıldırım', atk: 'Meteor' },
+  { d: 500, n: 'Para Tabancası', i: '🔫', def: 'Altın Ejder', atk: 'Kara Ejder' },
+  { d: 1000, n: 'Galaksi', i: '🌌', def: 'Kutsal Kalkan', atk: 'Kıyamet' },
 ];
 function renderTiers() {
   $('tiers').innerHTML = '';
@@ -207,6 +208,7 @@ socket.on('config', (c) => {
   if (typeof g.sound === 'boolean') $('setSound').checked = g.sound;
   if (typeof g.passiveEnemies === 'boolean') $('setPassive').checked = g.passiveEnemies;
   if (typeof g.showRightGuide === 'boolean') $('setRightGuide').checked = g.showRightGuide;
+  if (typeof g.tts === 'boolean') $('setTts').checked = g.tts;
 });
 socket.on('status', (s) => {
   $('statusBox').className = 'status s-' + s.state;
@@ -234,7 +236,7 @@ $('btnSave').onclick = () => {
   socket.emit('game-settings', {
     roundSeconds: Number($('setRound').value) || 180, castleHpMul: Number($('setHp').value) || 1,
     streamerName: $('setName').value.trim(), defaultTeam: $('setTeam').value,
-    sound: $('setSound').checked, passiveEnemies: $('setPassive').checked, showRightGuide: $('setRightGuide').checked,
+    sound: $('setSound').checked, passiveEnemies: $('setPassive').checked, showRightGuide: $('setRightGuide').checked, tts: $('setTts').checked,
   });
   $('btnSave').textContent = '✅ Uygulandı'; setTimeout(() => ($('btnSave').textContent = '💾 Ayarları Uygula'), 1500);
 };
