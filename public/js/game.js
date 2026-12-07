@@ -28,7 +28,7 @@ const settings = {
 const TIERS = [
   { min: 1,    icon: '🌹', img: '/assets/gifts/gift_17.png', label: '1-4',     name: 'Gül',       def: '1 Şövalye',    atk: '2 Goblin' },
   { min: 5,    icon: '🎁', img: '/assets/gifts/gift_14.png', label: '5-29',    name: 'Kalp',      def: '3 Okçu',       atk: '2 Ork' },
-  { min: 30,   icon: '💎', img: '/assets/gifts/gift_16.png', label: '30-99',   name: 'Donut',     def: 'Can + Kalkan', atk: 'Dev Trol' },
+  { min: 30,   icon: '💎', img: '/assets/gifts/gift_16.png', label: '30-99',   name: 'Donut',     def: 'Can+Kalkan',   atk: 'Dev Trol' },
   { min: 100,  icon: '⚡', img: '/assets/gifts/gift_12.png', label: '100-499', name: 'Tabanca',   def: 'Yıldırım',     atk: 'Meteor' },
   { min: 500,  icon: '🐉', img: '/assets/gifts/gift_06.png', label: '500-999', name: 'Jet',       def: 'Altın Ejder',  atk: 'Kara Ejder' },
   { min: 1000, icon: '👑', img: '/assets/gifts/gift_02.png', label: '1000+',   name: 'Aslan',     def: 'KUTSAL',       atk: 'KIYAMET' },
@@ -63,18 +63,36 @@ const KINDS = {
 // ------------------------------------------------------------
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
-let viewScale = 1, dpr = 1;
+let renderScale = 1, fillMode = /fill=1/.test(location.search);
 function resize() {
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const s = Math.min(window.innerWidth / W, window.innerHeight / H);
-  viewScale = s;
-  canvas.style.width = Math.floor(W * s) + 'px';
-  canvas.style.height = Math.floor(H * s) + 'px';
-  canvas.width = Math.floor(W * s * dpr);
-  canvas.height = Math.floor(H * s * dpr);
+  // Her zaman en az tam 1080x1920 çözünürlükte çiz (büyütülünce bulanıklaşmaz)
+  renderScale = Math.max(1, Math.min(1.5, s * dpr));
+  canvas.width = Math.round(W * renderScale);
+  canvas.height = Math.round(H * renderScale);
+  if (fillMode) {
+    canvas.classList.add('cover');
+    canvas.style.width = '100vw';
+    canvas.style.height = '100vh';
+  } else {
+    canvas.classList.remove('cover');
+    canvas.style.width = Math.floor(W * s) + 'px';
+    canvas.style.height = Math.floor(H * s) + 'px';
+  }
 }
 window.addEventListener('resize', resize);
 resize();
+const fitBtn = document.getElementById('fitBtn');
+if (fitBtn) {
+  const updFit = () => {
+    fitBtn.textContent = fillMode ? '⛶ Tam Doldur' : '⛶ Sığdır';
+    fitBtn.style.display = window.innerWidth > window.innerHeight * 0.7 ? 'block' : 'none';
+  };
+  updFit();
+  window.addEventListener('resize', updFit);
+  fitBtn.onclick = () => { fillMode = !fillMode; updFit(); resize(); };
+}
 
 // ------------------------------------------------------------
 //  Yardımcılar
@@ -85,7 +103,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
 const dist2 = (a, b) => { const dx = a.x - b.x, dy = a.y - b.y; return dx * dx + dy * dy; };
 const easeOutBack = (t) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
-const depthScale = (y) => clamp(0.52 + 0.48 * (y - HORIZON) / (WALL_Y - HORIZON), 0.5, 1.08);
+const depthScale = (y) => clamp(0.60 + 0.52 * (y - HORIZON) / (WALL_Y - HORIZON), 0.58, 1.18);
 function seeded(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 function hashColor(str) { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) | 0; return `hsl(${Math.abs(h) % 360},65%,50%)`; }
 function fmt(n) { n = Math.round(n); return n >= 10000 ? (n / 1000).toFixed(1) + 'B' : String(n); }
@@ -1639,55 +1657,55 @@ function drawHUD(c) {
 }
 
 function drawRightGuide(c) {
-  const gx = 888, gy = 330, gw = 180, rowH = 112, gap = 8;
+  const gx = 824, gy = 326, gw = 246, rowH = 128, gap = 9;
   c.save();
   // Üst etiket
-  c.fillStyle = 'rgba(12,10,30,0.88)'; rr(c, gx, gy, gw, 34, 12); c.fill();
-  c.strokeStyle = 'rgba(233,196,90,0.75)'; c.lineWidth = 2; c.stroke();
-  c.font = `900 17px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillStyle = '#ffe28a'; c.fillText('🎁 HEDİYE REHBERİ', gx + gw / 2, gy + 18);
+  c.fillStyle = 'rgba(12,10,30,0.92)'; rr(c, gx, gy, gw, 38, 12); c.fill();
+  c.strokeStyle = 'rgba(233,196,90,0.85)'; c.lineWidth = 2.5; c.stroke();
+  c.font = `900 20px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = '#ffe28a'; c.fillText('🎁 HEDİYE REHBERİ', gx + gw / 2, gy + 20);
 
-  const startY = gy + 42;
+  const startY = gy + 46;
   for (let i = 0; i < TIERS.length; i++) {
     const t = TIERS[i];
     const y = startY + i * (rowH + gap);
     const hot = G.tierPulse && G.tierPulse[i] > 0 ? G.tierPulse[i] : 0;
     const g = c.createLinearGradient(gx, y, gx, y + rowH);
-    g.addColorStop(0, i >= 4 ? 'rgba(65,42,14,0.88)' : 'rgba(18,18,44,0.86)');
-    g.addColorStop(1, 'rgba(8,8,22,0.92)');
+    g.addColorStop(0, i >= 4 ? 'rgba(70,45,14,0.92)' : 'rgba(18,18,46,0.90)');
+    g.addColorStop(1, 'rgba(8,8,24,0.95)');
     c.fillStyle = g; rr(c, gx, y, gw, rowH, 14); c.fill();
-    c.lineWidth = 2 + hot * 3;
-    c.strokeStyle = hot > 0 ? `rgba(255,225,110,${0.6 + hot * 0.4})` : 'rgba(120,130,210,0.45)';
-    if (hot > 0) { c.shadowColor = '#ffd23f'; c.shadowBlur = 16 * hot; }
+    c.lineWidth = 2.5 + hot * 3;
+    c.strokeStyle = hot > 0 ? `rgba(255,225,110,${0.7 + hot * 0.3})` : 'rgba(140,150,230,0.55)';
+    if (hot > 0) { c.shadowColor = '#ffd23f'; c.shadowBlur = 18 * hot; }
     c.stroke(); c.shadowBlur = 0;
 
-    // Gerçek hediye ikonu
+    // Gerçek hediye ikonu (büyük ve net)
     const im = tierImgs[i];
     if (im && im.complete && im.naturalWidth > 0) {
-      c.drawImage(im, gx + 10, y + 10, 46, 46);
+      c.drawImage(im, gx + 10, y + 8, 60, 60);
     } else {
-      c.font = `36px ${EMOJI}`; c.textAlign = 'center'; c.fillText(t.icon, gx + 33, y + 34);
+      c.font = `44px ${EMOJI}`; c.textAlign = 'center'; c.fillText(t.icon, gx + 40, y + 38);
     }
     // Hediye adı ve jeton
     c.textAlign = 'left';
-    c.font = `900 18px ${FONT}`; c.fillStyle = '#fff'; c.fillText(t.name, gx + 62, y + 22);
-    c.font = `800 15px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText(`${t.label} 💎`, gx + 62, y + 43);
+    c.font = `900 23px ${FONT}`; c.fillStyle = '#fff'; c.fillText(t.name, gx + 76, y + 26);
+    c.font = `800 18px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText(`${t.label} 💎`, gx + 76, y + 50);
 
     // Koru / Yık satırları
-    c.font = `800 15px ${FONT}`;
-    c.fillStyle = 'rgba(63,169,255,0.22)'; rr(c, gx + 8, y + 60, gw - 16, 22, 6); c.fill();
-    c.fillStyle = '#9fd4ff'; c.fillText(fitText(c, '🛡 ' + t.def, gw - 24), gx + 14, y + 72);
-    c.fillStyle = 'rgba(255,74,90,0.22)'; rr(c, gx + 8, y + 85, gw - 16, 22, 6); c.fill();
-    c.fillStyle = '#ffa3ac'; c.fillText(fitText(c, '💀 ' + t.atk, gw - 24), gx + 14, y + 97);
+    c.font = `800 18px ${FONT}`;
+    c.fillStyle = 'rgba(63,169,255,0.26)'; rr(c, gx + 8, y + 71, gw - 16, 25, 7); c.fill();
+    c.fillStyle = '#b4e0ff'; c.fillText(fitText(c, '🛡 ' + t.def, gw - 22), gx + 14, y + 84);
+    c.fillStyle = 'rgba(255,74,90,0.26)'; rr(c, gx + 8, y + 99, gw - 16, 25, 7); c.fill();
+    c.fillStyle = '#ffb5bd'; c.fillText(fitText(c, '💀 ' + t.atk, gw - 22), gx + 14, y + 112);
   }
   c.restore();
 }
 
 function drawBottomPanel(c) {
-  const py = 1505;
+  const py = 1485;
   c.save();
   const g = c.createLinearGradient(0, py, 0, H);
-  g.addColorStop(0, 'rgba(12,10,30,0.92)'); g.addColorStop(1, 'rgba(6,6,16,0.98)');
+  g.addColorStop(0, 'rgba(12,10,30,0.94)'); g.addColorStop(1, 'rgba(6,6,16,0.98)');
   c.fillStyle = g; c.fillRect(0, py, W, H - py);
   const lg = c.createLinearGradient(0, 0, W, 0);
   lg.addColorStop(0, 'rgba(233,196,90,0)'); lg.addColorStop(0.5, 'rgba(233,196,90,1)'); lg.addColorStop(1, 'rgba(233,196,90,0)');
@@ -1695,51 +1713,51 @@ function drawBottomPanel(c) {
 
   // komut satırı
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = `900 30px ${FONT}`;
-  const blink = 0.75 + 0.25 * Math.sin(G.time * 4);
+  c.font = `900 33px ${FONT}`;
+  const blink = 0.78 + 0.22 * Math.sin(G.time * 4);
   c.globalAlpha = blink;
   c.fillStyle = '#fff';
-  c.fillText('💬 YORUMA YAZ:', 220, py + 40);
-  c.fillStyle = TEAM.def.color; c.fillText('1 = KORU 🛡️', 500, py + 40);
-  c.fillStyle = TEAM.atk.color; c.fillText('2 = YIK 💀', 780, py + 40);
+  c.fillText('💬 YORUMA YAZ:', 215, py + 38);
+  c.fillStyle = TEAM.def.color; c.fillText('1 = KORU 🛡️', 515, py + 38);
+  c.fillStyle = TEAM.atk.color; c.fillText('2 = YIK 💀', 810, py + 38);
   c.globalAlpha = 1;
-  c.font = `700 21px ${FONT}`; c.fillStyle = '#c9c3e6';
-  c.fillText('Hediye at, takımına güç gönder! ❤️ Beğeniler de sayılır • Takımsız hediye = KORU', 540, py + 78);
+  c.font = `700 22px ${FONT}`; c.fillStyle = '#d4cef0';
+  c.fillText('Hediye at, takımına güç gönder! ❤️ Beğeniler de sayılır • Takımsız hediye = KORU', 540, py + 76);
 
   // kademe kartları
-  const cy = py + 100, cw = 166, ch = 190, gap = 7.2;
+  const cy = py + 98, cw = 166, ch = 206, gap = 7.2;
   for (let i = 0; i < TIERS.length; i++) {
     const t = TIERS[i];
     const x = 14 + i * (cw + gap);
     const hot = G.tierPulse && G.tierPulse[i] > 0 ? G.tierPulse[i] : 0;
     c.save();
     const cg = c.createLinearGradient(0, cy, 0, cy + ch);
-    cg.addColorStop(0, i >= 3 ? 'rgba(90,60,10,0.9)' : 'rgba(40,36,80,0.9)'); cg.addColorStop(1, 'rgba(15,14,35,0.95)');
+    cg.addColorStop(0, i >= 3 ? 'rgba(90,60,10,0.92)' : 'rgba(40,36,80,0.92)'); cg.addColorStop(1, 'rgba(15,14,35,0.96)');
     c.fillStyle = cg; rr(c, x, cy, cw, ch, 16); c.fill();
-    c.lineWidth = 2 + hot * 4; c.strokeStyle = hot > 0 ? `rgba(255,230,120,${0.6 + hot * 0.4})` : (i >= 3 ? 'rgba(255,210,80,0.7)' : 'rgba(150,140,220,0.5)');
+    c.lineWidth = 2.5 + hot * 4; c.strokeStyle = hot > 0 ? `rgba(255,230,120,${0.65 + hot * 0.35})` : (i >= 3 ? 'rgba(255,210,80,0.75)' : 'rgba(150,140,220,0.55)');
     if (hot > 0) { c.shadowColor = '#ffd23f'; c.shadowBlur = 20 * hot; }
     c.stroke(); c.shadowBlur = 0;
     c.textAlign = 'center'; c.textBaseline = 'middle';
     const im = tierImgs[i];
     if (im && im.complete && im.naturalWidth > 0) {
-      c.drawImage(im, x + cw / 2 - 27, cy + 8, 54, 54);
+      c.drawImage(im, x + cw / 2 - 32, cy + 8, 64, 64);
     } else {
-      c.font = `44px ${EMOJI}`; c.fillText(t.icon, x + cw / 2, cy + 36);
+      c.font = `48px ${EMOJI}`; c.fillText(t.icon, x + cw / 2, cy + 40);
     }
-    c.font = `900 23px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText(t.label, x + cw / 2, cy + 78);
-    c.font = `700 15px ${FONT}`; c.fillStyle = '#a9a3c9'; c.fillText('jeton', x + cw / 2, cy + 98);
-    c.font = `800 18px ${FONT}`;
-    c.fillStyle = 'rgba(63,169,255,0.18)'; rr(c, x + 8, cy + 112, cw - 16, 32, 9); c.fill();
-    c.fillStyle = '#9fd4ff'; c.fillText(fitText(c, '🛡 ' + t.def, cw - 20), x + cw / 2, cy + 129);
-    c.fillStyle = 'rgba(255,74,90,0.18)'; rr(c, x + 8, cy + 150, cw - 16, 32, 9); c.fill();
-    c.fillStyle = '#ffa3ac'; c.fillText(fitText(c, '💀 ' + t.atk, cw - 20), x + cw / 2, cy + 167);
+    c.font = `900 26px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText(t.label, x + cw / 2, cy + 86);
+    c.font = `700 16px ${FONT}`; c.fillStyle = '#bab4da'; c.fillText('jeton', x + cw / 2, cy + 108);
+    c.font = `800 20px ${FONT}`;
+    c.fillStyle = 'rgba(63,169,255,0.22)'; rr(c, x + 7, cy + 123, cw - 14, 35, 9); c.fill();
+    c.fillStyle = '#aee0ff'; c.fillText(fitText(c, '🛡 ' + t.def, cw - 18), x + cw / 2, cy + 141);
+    c.fillStyle = 'rgba(255,74,90,0.22)'; rr(c, x + 7, cy + 163, cw - 14, 35, 9); c.fill();
+    c.fillStyle = '#ffb3bb'; c.fillText(fitText(c, '💀 ' + t.atk, cw - 18), x + cw / 2, cy + 181);
     c.restore();
   }
 
   // liderlik tabloları
-  const ly = cy + ch + 14;
-  drawLeaderboard(c, 14, ly, 518, H - ly - 12, 'def');
-  drawLeaderboard(c, 548, ly, 518, H - ly - 12, 'atk');
+  const ly = cy + ch + 12;
+  drawLeaderboard(c, 14, ly, 518, H - ly - 10, 'def');
+  drawLeaderboard(c, 548, ly, 518, H - ly - 10, 'atk');
   c.restore();
 }
 
@@ -1955,7 +1973,7 @@ function update(dt) {
 
 function render(dt) {
   const c = ctx;
-  c.setTransform(viewScale * dpr, 0, 0, viewScale * dpr, 0, 0);
+  c.setTransform(renderScale, 0, 0, renderScale, 0, 0);
   c.save();
   if (G.shake > 0.5) c.translate(rand(-G.shake, G.shake), rand(-G.shake, G.shake));
   drawWorld(c);
