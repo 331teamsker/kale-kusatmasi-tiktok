@@ -63,36 +63,22 @@ const KINDS = {
 // ------------------------------------------------------------
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
-let renderScale = 1, fillMode = /fill=1/.test(location.search);
+let vw = window.innerWidth, vh = window.innerHeight, pixelScale = 1, stageScale = 1, stageX = 0, stageY = 0;
 function resize() {
+  vw = Math.max(320, window.innerWidth);
+  vh = Math.max(320, window.innerHeight);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const s = Math.min(window.innerWidth / W, window.innerHeight / H);
-  // Her zaman en az tam 1080x1920 çözünürlükte çiz (büyütülünce bulanıklaşmaz)
-  renderScale = Math.max(1, Math.min(1.5, s * dpr));
-  canvas.width = Math.round(W * renderScale);
-  canvas.height = Math.round(H * renderScale);
-  if (fillMode) {
-    canvas.classList.add('cover');
-    canvas.style.width = '100vw';
-    canvas.style.height = '100vh';
-  } else {
-    canvas.classList.remove('cover');
-    canvas.style.width = Math.floor(W * s) + 'px';
-    canvas.style.height = Math.floor(H * s) + 'px';
-  }
+  // Küçük pencerede bile keskin 1080p+ çizim kalitesi
+  const minScale = vw >= vh ? Math.max(1, 1080 / vh) : Math.max(1, 1080 / vw);
+  pixelScale = Math.min(2.5, Math.max(dpr, minScale));
+  canvas.width = Math.round(vw * pixelScale);
+  canvas.height = Math.round(vh * pixelScale);
+  stageScale = Math.min(vw / W, vh / H);
+  stageX = (vw - W * stageScale) / 2;
+  stageY = (vh - H * stageScale) / 2;
 }
 window.addEventListener('resize', resize);
 resize();
-const fitBtn = document.getElementById('fitBtn');
-if (fitBtn) {
-  const updFit = () => {
-    fitBtn.textContent = fillMode ? '⛶ Tam Doldur' : '⛶ Sığdır';
-    fitBtn.style.display = window.innerWidth > window.innerHeight * 0.7 ? 'block' : 'none';
-  };
-  updFit();
-  window.addEventListener('resize', updFit);
-  fitBtn.onclick = () => { fillMode = !fillMode; updFit(); resize(); };
-}
 
 // ------------------------------------------------------------
 //  Yardımcılar
@@ -1971,9 +1957,79 @@ function update(dt) {
   updateProjectiles(dt);
 }
 
+function drawOuterBackdrop(c) {
+  // Tüm ekranı (9:18 mobil veya 16:9 PC) siyah boşluksuz dolduran kesintisiz arka plan
+  c.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
+  const hy = stageY + (HORIZON + 60) * stageScale;
+  const py = stageY + 1485 * stageScale;
+  const sky = c.createLinearGradient(0, Math.max(0, stageY), 0, hy);
+  sky.addColorStop(0, '#070a1f'); sky.addColorStop(0.45, '#1b1446'); sky.addColorStop(0.8, '#55245e'); sky.addColorStop(1, '#a8445a');
+  c.fillStyle = sky; c.fillRect(0, 0, vw, hy + 2);
+  const gr = c.createLinearGradient(0, hy, 0, py);
+  gr.addColorStop(0, '#2b3a2a'); gr.addColorStop(0.5, '#3c5233'); gr.addColorStop(1, '#3a4d2c');
+  c.fillStyle = gr; c.fillRect(0, hy, vw, py - hy + 2);
+  const bot = c.createLinearGradient(0, py, 0, Math.min(vh, stageY + H * stageScale));
+  bot.addColorStop(0, '#0c0a1e'); bot.addColorStop(1, '#060610');
+  c.fillStyle = bot; c.fillRect(0, py, vw, vh - py);
+}
+
+function drawWideSidebars(c) {
+  // PC / 16:9 geniş ekranlarda sol ve sağ boşluklara net bilgi kartları
+  if (stageX < 180) return;
+  c.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
+  const pad = 20, lw = Math.min(340, stageX - pad * 2);
+  const sc = lw / 320;
+  // Sol yan panel: Nasıl Oynanır + Takım Skorları
+  c.save();
+  c.translate(Math.max(pad, (stageX - lw) / 2), Math.max(24, vh * 0.14));
+  c.scale(sc, sc);
+  glassPanel(c, 0, 0, 320, 440, 20, 'rgba(233,196,90,0.65)');
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = `900 24px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText('⚔️ NASIL OYNANIR?', 160, 36);
+  c.font = `800 19px ${FONT}`;
+  c.fillStyle = 'rgba(63,169,255,0.2)'; rr(c, 18, 66, 284, 52, 12); c.fill();
+  c.fillStyle = '#9fd4ff'; c.fillText('💬 Yoruma 1 yaz = KORU 🛡️', 160, 92);
+  c.fillStyle = 'rgba(255,74,90,0.2)'; rr(c, 18, 128, 284, 52, 12); c.fill();
+  c.fillStyle = '#ffb3bb'; c.fillText('💬 Yoruma 2 yaz = YIK 💀', 160, 154);
+  c.font = `700 16px ${FONT}`; c.fillStyle = '#d4cef0';
+  c.fillText('Hediye at, takımına güç ver!', 160, 206);
+  c.fillText('❤️ Her 30 beğeni ekstra saldırı!', 160, 232);
+  c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(24, 258, 272, 2);
+  c.font = `900 20px ${FONT}`; c.fillStyle = '#fff'; c.fillText('CANLI TAKIM DURUMU', 160, 286);
+  c.font = `800 22px ${FONT}`;
+  c.fillStyle = TEAM.def.color; c.fillText(`🛡️ KORU: ${G.members.def} kişi • ${fmt(G.power.def)}💎`, 160, 328);
+  c.fillStyle = TEAM.atk.color; c.fillText(`💀 YIK: ${G.members.atk} kişi • ${fmt(G.power.atk)}💎`, 160, 368);
+  c.font = `800 18px ${FONT}`; c.fillStyle = '#ffe28a';
+  c.fillText(`🏰 Kale: ${fmt(G.castle.hp)} / ${fmt(G.castle.max)}`, 160, 410);
+  c.restore();
+
+  // Sağ yan panel: Hediye Özeti
+  const rx = stageX + W * stageScale + Math.max(pad, (stageX - lw) / 2);
+  c.save();
+  c.translate(rx, Math.max(24, vh * 0.14));
+  c.scale(sc, sc);
+  glassPanel(c, 0, 0, 320, 520, 20, 'rgba(233,196,90,0.65)');
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = `900 23px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText('🎁 HEDİYE GÜÇLERİ', 160, 34);
+  for (let i = 0; i < TIERS.length; i++) {
+    const t = TIERS[i], ry = 62 + i * 74;
+    c.fillStyle = 'rgba(255,255,255,0.05)'; rr(c, 14, ry, 292, 66, 12); c.fill();
+    const im = tierImgs[i];
+    if (im && im.complete && im.naturalWidth > 0) c.drawImage(im, 22, ry + 11, 44, 44);
+    c.textAlign = 'left';
+    c.font = `900 18px ${FONT}`; c.fillStyle = '#fff'; c.fillText(`${t.name} (${t.label}💎)`, 76, ry + 22);
+    c.font = `800 15px ${FONT}`;
+    c.fillStyle = '#9fd4ff'; c.fillText(`🛡 ${t.def}`, 76, ry + 46);
+    c.fillStyle = '#ffb3bb'; c.fillText(`💀 ${t.atk}`, 192, ry + 46);
+    c.textAlign = 'center';
+  }
+  c.restore();
+}
+
 function render(dt) {
   const c = ctx;
-  c.setTransform(renderScale, 0, 0, renderScale, 0, 0);
+  drawOuterBackdrop(c);
+  c.setTransform(stageScale * pixelScale, 0, 0, stageScale * pixelScale, stageX * pixelScale, stageY * pixelScale);
   c.save();
   if (G.shake > 0.5) c.translate(rand(-G.shake, G.shake), rand(-G.shake, G.shake));
   drawWorld(c);
@@ -1994,6 +2050,7 @@ function render(dt) {
   drawSplashes(c, dt);
   drawPhaseOverlay(c);
   drawConnBadge(c);
+  drawWideSidebars(c);
   if (G.paused) {
     c.save(); c.fillStyle = 'rgba(0,0,0,0.5)'; c.fillRect(0, 0, W, H);
     c.font = `900 90px ${FONT_B}`; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('DURAKLATILDI', 540, 900); c.restore();
