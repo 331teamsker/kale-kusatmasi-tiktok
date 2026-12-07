@@ -26,14 +26,93 @@ const settings = {
 };
 
 const TIERS = [
-  { min: 1,    icon: '🌹', img: '/assets/gifts/gift_17.png', label: '1-4',     name: 'Gül',       def: '1 Şövalye',    atk: '2 Goblin' },
-  { min: 5,    icon: '🎁', img: '/assets/gifts/gift_14.png', label: '5-29',    name: 'Kalp',      def: '3 Okçu',       atk: '2 Ork' },
-  { min: 30,   icon: '💎', img: '/assets/gifts/gift_16.png', label: '30-99',   name: 'Donut',     def: 'Can+Kalkan',   atk: 'Dev Trol' },
-  { min: 100,  icon: '⚡', img: '/assets/gifts/gift_12.png', label: '100-499', name: 'Tabanca',   def: 'Yıldırım',     atk: 'Meteor' },
-  { min: 500,  icon: '🐉', img: '/assets/gifts/gift_06.png', label: '500-999', name: 'Jet',       def: 'Altın Ejder',  atk: 'Kara Ejder' },
-  { min: 1000, icon: '👑', img: '/assets/gifts/gift_02.png', label: '1000+',   name: 'Aslan',     def: 'KUTSAL',       atk: 'KIYAMET' },
+  { min: 1,     key: 'rose',   icon: '🌹', label: '1',      name: 'Gül',            def: '1 Şövalye',   atk: '2 Goblin' },
+  { min: 5,     key: 'heart',  icon: '🫰', label: '5',      name: 'Parmak Kalp',    def: '3 Okçu',      atk: '2 Ork' },
+  { min: 30,    key: 'donut',  icon: '🍩', label: '30',     name: 'Donut',          def: 'Can+Kalkan',  atk: 'Dev Trol' },
+  { min: 500,   key: 'gun',    icon: '🔫', label: '500',    name: 'Para Tabancası', def: 'Yıldırım',    atk: 'Meteor' },
+  { min: 1000,  key: 'galaxy', icon: '🌌', label: '1.000',  name: 'Galaksi',        def: 'Altın Ejder', atk: 'Kara Ejder' },
+  { min: 29999, key: 'lion',   icon: '🦁', label: '29.999', name: 'Aslan',          def: 'KUTSAL',      atk: 'KIYAMET' },
 ];
-const tierImgs = TIERS.map((t) => { const im = new Image(); im.src = t.img; return im; });
+// Vektörel HD Hediye İkonları (128x128 keskin önbellek)
+const tierCanvases = TIERS.map((t) => {
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+  const g = cv.getContext('2d');
+  g.translate(64, 64);
+  if (t.key === 'rose') {
+    // Sap ve yapraklar
+    g.strokeStyle = '#2ea043'; g.lineWidth = 8; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(0, 10); g.quadraticCurveTo(-4, 34, 2, 54); g.stroke();
+    g.fillStyle = '#3fb950';
+    g.beginPath(); g.ellipse(-16, 30, 14, 7, -0.5, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(16, 36, 13, 6, 0.5, 0, Math.PI * 2); g.fill();
+    // Gül yaprakları
+    const rg = g.createRadialGradient(-6, -16, 4, 0, -10, 36);
+    rg.addColorStop(0, '#ff7b9c'); rg.addColorStop(0.55, '#e6194b'); rg.addColorStop(1, '#8a0829');
+    g.fillStyle = rg; g.beginPath(); g.arc(0, -10, 32, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#ffb3c6'; g.lineWidth = 3;
+    g.beginPath(); g.arc(-2, -12, 18, 0.2, Math.PI * 1.5); g.stroke();
+    g.beginPath(); g.arc(2, -10, 9, 0, Math.PI * 1.6); g.stroke();
+  } else if (t.key === 'heart') {
+    const hg = g.createLinearGradient(-30, -40, 30, 30);
+    hg.addColorStop(0, '#ff85b3'); hg.addColorStop(1, '#d91b5c');
+    g.fillStyle = hg; g.shadowColor = '#ff4d8d'; g.shadowBlur = 14;
+    g.beginPath(); g.moveTo(0, 38); g.bezierCurveTo(-52, 8, -44, -40, 0, -14); g.bezierCurveTo(44, -40, 52, 8, 0, 38); g.fill();
+    g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,0.45)';
+    g.beginPath(); g.ellipse(-16, -14, 9, 5, -0.6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(28, -28, 5, 0, Math.PI * 2); g.arc(-32, -22, 4, 0, Math.PI * 2); g.fill();
+  } else if (t.key === 'donut') {
+    const dg = g.createRadialGradient(-8, -8, 12, 0, 0, 48);
+    dg.addColorStop(0, '#f4c27a'); dg.addColorStop(1, '#c67d33');
+    g.fillStyle = dg; g.beginPath(); g.arc(0, 0, 46, 0, Math.PI * 2); g.fill();
+    const ig = g.createLinearGradient(-40, -40, 40, 40);
+    ig.addColorStop(0, '#ff77aa'); ig.addColorStop(0.5, '#ff4d88'); ig.addColorStop(1, '#84d9ff');
+    g.fillStyle = ig; g.beginPath(); g.arc(0, 0, 42, 0, Math.PI * 2); g.fill();
+    g.globalCompositeOperation = 'destination-out';
+    g.beginPath(); g.arc(0, 0, 15, 0, Math.PI * 2); g.fill();
+    g.globalCompositeOperation = 'source-over';
+    ['#fff', '#ffe23f', '#6dff9e', '#5ce1e6'].forEach((col, idx) => {
+      g.fillStyle = col;
+      const a = idx * 1.5 + 0.4;
+      g.fillRect(Math.cos(a) * 26 - 4, Math.sin(a) * 26 - 2, 9, 4);
+      g.fillRect(Math.cos(a + 0.8) * 30 - 3, Math.sin(a + 0.8) * 30 - 2, 8, 4);
+    });
+  } else if (t.key === 'gun') {
+    g.save(); g.rotate(-0.2);
+    g.fillStyle = '#ff5ca8'; g.strokeStyle = '#ffd1e6'; g.lineWidth = 3;
+    g.beginPath(); g.roundRect(-42, -20, 74, 30, 8); g.fill(); g.stroke();
+    g.fillStyle = '#d93884'; g.beginPath(); g.roundRect(-24, 6, 22, 34, 6); g.fill(); g.stroke();
+    g.fillStyle = '#4ade80'; g.fillRect(14, -28, 28, 16);
+    g.fillStyle = '#fff'; g.font = '900 18px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$$', -6, -4);
+    g.restore();
+  } else if (t.key === 'galaxy') {
+    const gg = g.createRadialGradient(0, 0, 4, 0, 0, 52);
+    gg.addColorStop(0, '#ffffff'); gg.addColorStop(0.25, '#a855f7'); gg.addColorStop(0.6, '#2563eb'); gg.addColorStop(1, 'rgba(15,23,42,0)');
+    g.fillStyle = gg; g.beginPath(); g.arc(0, 0, 52, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#93c5fd'; g.lineWidth = 5;
+    g.beginPath(); g.ellipse(0, 0, 48, 16, -0.45, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#fde047'; g.beginPath(); g.arc(-28, -22, 4, 0, Math.PI * 2); g.arc(32, 20, 3.5, 0, Math.PI * 2); g.fill();
+  } else if (t.key === 'lion') {
+    const mg = g.createRadialGradient(0, 0, 14, 0, 0, 48);
+    mg.addColorStop(0, '#d97706'); mg.addColorStop(1, '#78350f');
+    g.fillStyle = mg; g.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const a = i * Math.PI / 8, r = i % 2 === 0 ? 48 : 38;
+      if (i === 0) g.moveTo(Math.cos(a) * r, Math.sin(a) * r); else g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    g.closePath(); g.fill();
+    const fg = g.createRadialGradient(-4, -4, 4, 0, 2, 30);
+    fg.addColorStop(0, '#fde68a'); fg.addColorStop(1, '#f59e0b');
+    g.fillStyle = fg; g.beginPath(); g.arc(0, 4, 28, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#451a03'; g.beginPath(); g.arc(-10, -2, 4, 0, Math.PI * 2); g.arc(10, -2, 4, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.moveTo(-6, 8); g.lineTo(6, 8); g.lineTo(0, 15); g.closePath(); g.fill();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(-16, -26); g.lineTo(-10, -40); g.lineTo(0, -30); g.lineTo(10, -40); g.lineTo(16, -26); g.closePath(); g.fill();
+  }
+  return cv;
+});
+function drawTierIcon(c, i, x, y, size) {
+  const cv = tierCanvases[i];
+  if (cv) c.drawImage(cv, x, y, size, size);
+}
 function tierOf(diamonds) {
   let t = 0;
   for (let i = 0; i < TIERS.length; i++) if (diamonds >= TIERS[i].min) t = i;
@@ -157,11 +236,12 @@ const G = {
   power: { def: 0, atk: 0 },
   members: { def: 0, atk: 0 },
   likeAcc: { def: 0, atk: 0 },
+  goalAcc: { def: 0, atk: 0 },
   totalLikes: 0,
   wins: { def: 0, atk: 0 },
   shake: 0, flash: null, paused: false,
   passiveT: 3, waveT: 14, towerT: [0.5, 1.1],
-  lastWinner: null, mvp: null, lastAlarm: 0,
+  lastWinner: null, mvp: null, lastChamp: null, lastAlarm: 0,
   stats: { gifts: 0, spawned: 0, events: 0 },
   connected: false,
 };
@@ -179,6 +259,7 @@ function startRound(keepLevel) {
   G.timeLeft = settings.roundSeconds;
   G.phase = 'intro'; G.phaseT = 0;
   G.passiveT = 4; G.waveT = 16;
+  G.goalAcc = { def: 0, atk: 0 };
   G.mvp = null;
 }
 
@@ -197,6 +278,7 @@ function endRound(winner) {
   let best = null;
   for (const [id, pts] of G.roundScore[winner]) if (!best || pts > best.pts) best = { id, pts };
   G.mvp = best ? { user: G.users.get(best.id), pts: best.pts, team: winner } : null;
+  if (G.mvp) G.lastChamp = G.mvp;
   if (winner === 'def') { SFX.win(); G.level++; }
   else { SFX.lose(); G.shake = 30; for (let i = 0; i < 40; i++) spawnDebris(rand(260, 820), rand(1000, 1400)); }
 }
@@ -777,11 +859,25 @@ function handleEvent(evt) {
       const count = Math.max(1, Math.min(500, evt.count || 1));
       const team = teamOf(user);
       const tier = tierOf(g.diamonds);
+      const frenzyMul = G.phase === 'battle' && G.timeLeft <= 30 ? 2 : 1;
+      const effCount = Math.min(500, count * frenzyMul);
       G.stats.gifts += count;
       addScore(user, team, g.diamonds * count);
-      applyGift(team, tier, count, user, g);
+      applyGift(team, tier, effCount, user, g);
+      // Süper Dalga Hedef Barı (her hediye doldurur!)
+      G.goalAcc[team] += Math.max(1, Math.min(25, count));
+      if (G.goalAcc[team] >= 25) {
+        G.goalAcc[team] -= 25;
+        if (team === 'def') {
+          queueSpawn('golem', user, 1); healCastle(G.castle.max * 0.05);
+          addSplash('⚡ SÜPER DALGA! ⚡', user, TEAM.def.color, '25 Hediye Doldu ➜ ALTIN GOLEM!');
+        } else {
+          queueSpawn('troll', user, 1);
+          addSplash('🔥 SÜPER DALGA! 🔥', user, TEAM.atk.color, '25 Hediye Doldu ➜ DEV TROL!');
+        }
+      }
       const fx = team === 'def' ? TIERS[tier].def : TIERS[tier].atk;
-      addToast(user, team, `${g.name}${count > 1 ? ' x' + count : ''} ➜ ${fx}`, g, tier >= 3 ? 5 : 3.6);
+      addToast(user, team, `${g.name}${count > 1 ? ' x' + count : ''}${frenzyMul > 1 ? ' (2x!)' : ''} ➜ ${fx}`, g, tier >= 3 ? 5 : 3.6);
       if (tier >= 3 && tier <= 4) addSplash(team === 'def' ? (tier === 3 ? '⚡ YILDIRIM FIRTINASI ⚡' : '🐉 ALTIN EJDERHA 🐉') : (tier === 3 ? '☄ METEOR YAĞMURU ☄' : '🐲 KARA EJDERHA 🐲'), user, TEAM[team].color, `${user.nickname} gönderdi!`);
       if (tier === 2 && team === 'atk') addBanner(`👹 ${user.nickname} DEV TROL gönderdi!`, '#ff6b6b');
       SFX.gift();
@@ -1254,6 +1350,16 @@ function drawUnit(c, u) {
   else drawHumanoid(c, u, LOOKS[u.kind]);
   c.restore();
 
+  // vuruş izi (slash trail)
+  if (u.atkAnim > 0.25 && !k.flying && u.kind !== 'archer') {
+    c.save(); c.globalCompositeOperation = 'lighter';
+    c.translate(u.x + u.face * 24 * s, sy - 38 * s);
+    c.scale(u.face, 1);
+    c.strokeStyle = u.team === 'def' ? `rgba(120,210,255,${u.atkAnim * 0.85})` : `rgba(255,95,110,${u.atkAnim * 0.85})`;
+    c.lineWidth = 7 * s; c.lineCap = 'round';
+    c.beginPath(); c.arc(0, 0, 32 * s, -0.9, 0.8); c.stroke();
+    c.restore();
+  }
   // vuruş flaşı
   if (u.hitFlash > 0.05) {
     c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = u.hitFlash * 0.6;
@@ -1655,6 +1761,16 @@ function drawHUD(c) {
 
   drawBottomPanel(c);
   if (settings.showRightGuide) drawRightGuide(c);
+  if (G.lastChamp && G.lastChamp.user) {
+    c.save();
+    c.font = `800 18px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const txt = `👑 SON TURUN ŞAMPİYONU: ${fitText(c, G.lastChamp.user.nickname, 260)}`;
+    const w = Math.min(460, c.measureText(txt).width + 40);
+    c.fillStyle = 'rgba(20,16,42,0.85)'; rr(c, 540 - w / 2, 312, w, 30, 15); c.fill();
+    c.strokeStyle = '#ffd23f'; c.lineWidth = 1.8; c.stroke();
+    c.fillStyle = '#ffe28a'; c.fillText(txt, 540, 328);
+    c.restore();
+  }
   drawToasts(c);
   drawBanner(c);
 }
@@ -1682,17 +1798,12 @@ function drawRightGuide(c) {
     if (hot > 0) { c.shadowColor = '#ffd23f'; c.shadowBlur = 18 * hot; }
     c.stroke(); c.shadowBlur = 0;
 
-    // Gerçek hediye ikonu (büyük ve net)
-    const im = tierImgs[i];
-    if (im && im.complete && im.naturalWidth > 0) {
-      c.drawImage(im, gx + 10, y + 8, 60, 60);
-    } else {
-      c.font = `44px ${EMOJI}`; c.textAlign = 'center'; c.fillText(t.icon, gx + 40, y + 38);
-    }
+    // Gerçek vektörel HD hediye ikonu
+    drawTierIcon(c, i, gx + 8, y + 6, 62);
     // Hediye adı ve jeton
     c.textAlign = 'left';
-    c.font = `900 23px ${FONT}`; c.fillStyle = '#fff'; c.fillText(t.name, gx + 76, y + 26);
-    c.font = `800 18px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText(`${t.label} 💎`, gx + 76, y + 50);
+    c.font = `900 20px ${FONT}`; c.fillStyle = '#fff'; c.fillText(fitText(c, t.name, gw - 82), gx + 74, y + 26);
+    c.font = `800 18px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText(`${t.label} 💎`, gx + 74, y + 50);
 
     // Koru / Yık satırları
     c.font = `800 18px ${FONT}`;
@@ -1724,9 +1835,10 @@ function drawBottomPanel(c) {
   c.fillStyle = TEAM.def.color; c.fillText('1 = KORU 🛡️', 515, py + 38);
   c.fillStyle = TEAM.atk.color; c.fillText('2 = YIK 💀', 810, py + 38);
   c.globalAlpha = 1;
-  c.font = `700 22px ${FONT}`; c.fillStyle = '#d4cef0';
+  c.font = `700 21px ${FONT}`; c.fillStyle = '#d4cef0';
   const curLike = Math.max(G.likeAcc.def, G.likeAcc.atk);
-  c.fillText(`Hediye at, güç gönder! ❤️ Beğeni: ${fmt(G.totalLikes)} (${curLike}/30) • Takımsız = KORU`, 540, py + 76);
+  const curGoal = Math.max(G.goalAcc.def, G.goalAcc.atk);
+  c.fillText(`❤️ Beğeni: ${fmt(G.totalLikes)} (${curLike}/30)  •  ⚡ Süper Dalga: ${curGoal}/25 🎁`, 540, py + 76);
 
   // kademe kartları
   const cy = py + 98, cw = 166, ch = 206, gap = 7.2;
@@ -1742,13 +1854,8 @@ function drawBottomPanel(c) {
     if (hot > 0) { c.shadowColor = '#ffd23f'; c.shadowBlur = 20 * hot; }
     c.stroke(); c.shadowBlur = 0;
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    const im = tierImgs[i];
-    if (im && im.complete && im.naturalWidth > 0) {
-      c.drawImage(im, x + cw / 2 - 32, cy + 8, 64, 64);
-    } else {
-      c.font = `48px ${EMOJI}`; c.fillText(t.icon, x + cw / 2, cy + 40);
-    }
-    c.font = `900 26px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText(t.label, x + cw / 2, cy + 86);
+    drawTierIcon(c, i, x + cw / 2 - 33, cy + 7, 66);
+    c.font = `900 25px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText(t.label, x + cw / 2, cy + 86);
     c.font = `700 16px ${FONT}`; c.fillStyle = '#bab4da'; c.fillText('jeton', x + cw / 2, cy + 108);
     c.font = `800 20px ${FONT}`;
     c.fillStyle = 'rgba(63,169,255,0.22)'; rr(c, x + 7, cy + 123, cw - 14, 35, 9); c.fill();
@@ -1832,6 +1939,7 @@ function drawBanner(c) {
   let text = null, color = null;
   const pct = G.castle.hp / G.castle.max;
   if (banner && banner.life > 0) { text = banner.text; color = banner.color; }
+  else if (G.phase === 'battle' && G.timeLeft <= 30) { text = '🔥 SON 30 SANİYE: TÜM HEDİYELER 2x GÜÇLÜ! 🔥'; color = '#ffd23f'; }
   else if (G.phase === 'battle' && pct < 0.3) { text = '⚠️ KALE TEHLİKEDE! Hediye at, kaleyi kurtar! ⚠️'; color = '#ff4757'; }
   if (!text) return;
   const a = banner && banner.life > 0 ? Math.min(1, banner.life * 2, (banner.max - banner.life) * 4) : 0.75 + 0.25 * Math.sin(G.time * 6);
@@ -2032,13 +2140,12 @@ function drawWideSidebars(c) {
   for (let i = 0; i < TIERS.length; i++) {
     const t = TIERS[i], ry = 62 + i * 74;
     c.fillStyle = 'rgba(255,255,255,0.05)'; rr(c, 14, ry, 292, 66, 12); c.fill();
-    const im = tierImgs[i];
-    if (im && im.complete && im.naturalWidth > 0) c.drawImage(im, 22, ry + 11, 44, 44);
+    drawTierIcon(c, i, 22, ry + 11, 44);
     c.textAlign = 'left';
-    c.font = `900 18px ${FONT}`; c.fillStyle = '#fff'; c.fillText(`${t.name} (${t.label}💎)`, 76, ry + 22);
+    c.font = `900 17px ${FONT}`; c.fillStyle = '#fff'; c.fillText(fitText(c, `${t.name} (${t.label}💎)`, 210), 74, ry + 22);
     c.font = `800 15px ${FONT}`;
-    c.fillStyle = '#9fd4ff'; c.fillText(`🛡 ${t.def}`, 76, ry + 46);
-    c.fillStyle = '#ffb3bb'; c.fillText(`💀 ${t.atk}`, 192, ry + 46);
+    c.fillStyle = '#9fd4ff'; c.fillText(`🛡 ${t.def}`, 74, ry + 46);
+    c.fillStyle = '#ffb3bb'; c.fillText(`💀 ${t.atk}`, 190, ry + 46);
     c.textAlign = 'center';
   }
   c.restore();
