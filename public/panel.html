@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kale Kuşatması - Kontrol Paneli</title>
+<style>
+  :root { --bg:#0b0b1a; --card:#16162e; --card2:#1d1d3b; --gold:#ffd23f; --blue:#3fa9ff; --red:#ff4a5a; --txt:#e9e7ff; --mut:#9a97c0; }
+  * { box-sizing: border-box; }
+  body { margin:0; background: radial-gradient(circle at 20% 0%, #24124a, var(--bg) 55%); color:var(--txt); font-family:"Segoe UI",Arial,sans-serif; min-height:100vh; }
+  header { padding:18px 26px; display:flex; align-items:center; gap:14px; border-bottom:1px solid #ffffff14; }
+  header h1 { margin:0; font-size:24px; font-weight:900; background:linear-gradient(#fff6c8,#ffd23f,#e08a00); -webkit-background-clip:text; background-clip:text; color:transparent; letter-spacing:1px; }
+  header a { margin-left:auto; color:var(--gold); text-decoration:none; font-weight:700; border:1px solid #ffd23f66; padding:8px 14px; border-radius:10px; }
+  main { display:grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap:18px; padding:20px 26px; }
+  .card { background:linear-gradient(180deg,var(--card2),var(--card)); border:1px solid #ffffff12; border-radius:16px; padding:18px; box-shadow:0 10px 30px #0006; }
+  .card h2 { margin:0 0 14px; font-size:17px; letter-spacing:.5px; color:#fff; display:flex; align-items:center; gap:8px; }
+  label { display:block; font-size:13px; color:var(--mut); margin:10px 0 5px; }
+  input, select { width:100%; padding:11px 12px; border-radius:10px; border:1px solid #ffffff22; background:#0d0d20; color:#fff; font-size:15px; outline:none; }
+  input:focus, select:focus { border-color: var(--gold); }
+  button { cursor:pointer; border:0; border-radius:10px; padding:11px 14px; font-weight:800; font-size:14px; color:#fff; background:#2b2b55; transition:.12s transform, .12s filter; }
+  button:hover { filter:brightness(1.2); } button:active { transform:scale(.97); }
+  .gold { background:linear-gradient(#ffd23f,#e08a00); color:#2a1405; }
+  .blue { background:linear-gradient(#4fb3ff,#1a5fd6); }
+  .red { background:linear-gradient(#ff6b78,#b3122a); }
+  .row { display:flex; gap:10px; flex-wrap:wrap; } .row > * { flex:1; }
+  .status { display:flex; align-items:center; gap:10px; padding:12px; border-radius:12px; background:#0d0d20; margin-top:12px; font-weight:700; }
+  .dot { width:12px; height:12px; border-radius:50%; background:#666; box-shadow:0 0 10px currentColor; flex:none; }
+  .s-connected .dot { background:#3ddc84; color:#3ddc84; } .s-connecting .dot, .s-waiting .dot { background:#ffd23f; color:#ffd23f; animation:pulse 1s infinite; }
+  .s-error .dot, .s-ended .dot { background:#ff4a5a; color:#ff4a5a; }
+  @keyframes pulse { 50% { opacity:.3; } }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:12px; }
+  .stat { background:#0d0d20; border-radius:10px; padding:10px; text-align:center; } .stat b { display:block; font-size:20px; color:var(--gold); } .stat span { font-size:11px; color:var(--mut); }
+  .tiers { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .tiers button { padding:10px 6px; font-size:13px; line-height:1.3; }
+  .tiers button small { display:block; font-weight:600; opacity:.85; font-size:11px; }
+  .team-toggle { display:flex; gap:8px; margin-bottom:10px; }
+  .team-toggle button { opacity:.45; } .team-toggle button.on { opacity:1; outline:2px solid #fff; }
+  .muted { color:var(--mut); font-size:13px; line-height:1.55; }
+  code { background:#0d0d20; padding:2px 6px; border-radius:6px; color:var(--gold); }
+  .log { height:170px; overflow:auto; background:#0d0d20; border-radius:10px; padding:10px; font:12px Consolas,monospace; color:#bdbde0; }
+  .gs { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .chk { display:flex; align-items:center; gap:8px; margin-top:10px; color:var(--txt); font-size:14px; } .chk input { width:auto; }
+  ol { padding-left:18px; margin:6px 0; } li { margin:6px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>⚔️ KALE KUŞATMASI — KONTROL PANELİ</h1>
+  <a href="/" target="_blank">🎮 Oyun Ekranını Aç</a>
+</header>
+<main>
+  <section class="card">
+    <h2>📡 TikTok Canlı Yayın Bağlantısı</h2>
+    <label>TikTok kullanıcı adın (yayın yapan hesap)</label>
+    <input id="username" placeholder="@kullaniciadi">
+    <label>Euler Stream API anahtarı (isteğe bağlı — bağlantı sorunu olursa)</label>
+    <input id="apikey" placeholder="Boş bırakabilirsin" type="password">
+    <div class="row" style="margin-top:12px">
+      <button class="gold" id="btnConnect">🔌 Bağlan</button>
+      <button id="btnDisconnect">⛔ Bağlantıyı Kes</button>
+    </div>
+    <div class="status" id="statusBox"><div class="dot"></div><div id="statusText">Bağlı değil</div></div>
+    <div class="stats">
+      <div class="stat"><b id="stViewers">0</b><span>İZLEYİCİ</span></div>
+      <div class="stat"><b id="stGifts">0</b><span>HEDİYE</span></div>
+      <div class="stat"><b id="stDiamonds">0</b><span>JETON</span></div>
+      <div class="stat"><b id="stLikes">0</b><span>BEĞENİ</span></div>
+    </div>
+    <p class="muted">Yayını başlattıktan sonra bağlan. Bağlantı koparsa veya yayın henüz başlamadıysa sistem otomatik olarak tekrar dener.</p>
+  </section>
+
+  <section class="card">
+    <h2>🧪 Test / Simülatör</h2>
+    <div class="team-toggle">
+      <button class="blue on" id="tDef">🛡️ KORU adına</button>
+      <button class="red" id="tAtk">💀 YIK adına</button>
+    </div>
+    <div class="tiers" id="tiers"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="sLike">❤️ 30 Beğeni</button>
+      <button id="sFollow">➕ Takip</button>
+      <button id="sShare">🔗 Paylaş</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="sStreak">🌹 Gül serisi x15</button>
+      <button id="sChaos">🌪️ Kaos testi (60 olay)</button>
+    </div>
+    <p class="muted">Simülatör, gerçek TikTok hediyeleriyle <b>aynı yoldan</b> geçer (seri hediye mantığı dahil).</p>
+  </section>
+
+  <section class="card">
+    <h2>🎮 Oyun Durumu & Kontrol</h2>
+    <div class="gs">
+      <div class="stat"><b id="gPhase">-</b><span>AŞAMA</span></div>
+      <div class="stat"><b id="gHp">-</b><span>KALE CANI</span></div>
+      <div class="stat"><b id="gTime">-</b><span>KALAN SÜRE</span></div>
+      <div class="stat"><b id="gUnits">-</b><span>BİRİM 🛡/💀</span></div>
+      <div class="stat"><b id="gLevel">-</b><span>SEVİYE</span></div>
+      <div class="stat"><b id="gFps">-</b><span>FPS</span></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="cPause">⏯️ Duraklat</button>
+      <button id="cNext">⏭️ Turu Bitir</button>
+      <button id="cHeal">💚 Kaleyi Onar</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="red" id="cReset">🔄 Oyunu Sıfırla</button>
+      <button id="cTeams">👥 Takımları Sıfırla</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>⚙️ Oyun Ayarları</h2>
+    <div class="row">
+      <div><label>Tur süresi (saniye)</label><input id="setRound" type="number" min="30" max="1800" value="180"></div>
+      <div><label>Kale canı çarpanı</label><input id="setHp" type="number" step="0.1" min="0.2" max="20" value="1"></div>
+    </div>
+    <label>Kalede görünen yayıncı adı</label>
+    <input id="setName" placeholder="Boşsa TikTok kullanıcı adı">
+    <label>Takım seçmeden hediye atanlar</label>
+    <select id="setTeam">
+      <option value="def">KORU takımına geçsin (önerilen)</option>
+      <option value="atk">YIK takımına geçsin</option>
+      <option value="balance">Az kişili takıma dağıtılsın</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="setSound" checked> Ses efektleri</label>
+    <label class="chk"><input type="checkbox" id="setPassive" checked> Pasif düşman dalgaları (kale hep baskı altında)</label>
+    <label class="chk"><input type="checkbox" id="setRightGuide" checked> Sağ taraf hediye rehberi</label>
+    <button class="gold" id="btnSave" style="margin-top:14px;width:100%">💾 Ayarları Uygula</button>
+  </section>
+
+  <section class="card">
+    <h2>📺 Yayına Nasıl Eklenir?</h2>
+    <ol class="muted">
+      <li><b>TikTok LIVE Studio:</b> Kaynak ekle → <b>Bağlantı (Link)</b> / Tarayıcı kaynağı → <code>http://localhost:8080/</code> → boyut <b>1080 × 1920</b>.</li>
+      <li><b>OBS:</b> Kaynak ekle → <b>Tarayıcı</b> → URL <code>http://localhost:8080/</code>, genişlik <code>1080</code>, yükseklik <code>1920</code>. "Sesi OBS ile kontrol et" işaretlenebilir.</li>
+      <li>Telefonla yayın yapıyorsan: oyunu bilgisayarda aç, ekranı yayınla (LIVE Studio önerilir).</li>
+      <li>Yukarıdan kullanıcı adınla <b>Bağlan</b>. Durum yeşil olunca hediyeler oyuna düşer.</li>
+    </ol>
+    <p class="muted">İzleyicilere söyle: <b>yoruma 1 yaz = KORU</b>, <b>2 yaz = YIK</b>. Hediye ne kadar büyükse etki o kadar büyük!</p>
+  </section>
+
+  <section class="card">
+    <h2>📜 Canlı Olay Akışı</h2>
+    <div class="log" id="log"></div>
+  </section>
+</main>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+const $ = (id) => document.getElementById(id);
+let simTeam = 'def';
+const TIERS = [
+  { d: 1, n: 'Gül', i: '🌹', def: '1 Şövalye', atk: '2 Goblin' },
+  { d: 5, n: 'Parmak Kalp', i: '🫰', def: '3 Okçu', atk: '2 Ork' },
+  { d: 30, n: 'Donut', i: '🍩', def: 'Onarım+Kalkan', atk: 'Dev Trol' },
+  { d: 100, n: 'Şapka', i: '🎩', def: 'Yıldırım', atk: 'Meteor' },
+  { d: 500, n: 'Kurabiye', i: '🐉', def: 'Altın Ejder', atk: 'Kara Ejder' },
+  { d: 1000, n: 'Gezegen', i: '👑', def: 'Kutsal Kalkan', atk: 'Kıyamet' },
+];
+function renderTiers() {
+  $('tiers').innerHTML = '';
+  TIERS.forEach((t) => {
+    const b = document.createElement('button');
+    b.className = simTeam === 'def' ? 'blue' : 'red';
+    b.innerHTML = `${t.i} ${t.n} (${t.d})<small>${simTeam === 'def' ? t.def : t.atk}</small>`;
+    b.onclick = () => simGift(t);
+    $('tiers').appendChild(b);
+  });
+}
+const simNames = { def: ['Ayşe', 'Mehmet', 'Zeynep', 'Can', 'Elif'], atk: ['Burak', 'Deniz', 'Kaan', 'Selin', 'Emre'] };
+function simUser() { const a = simNames[simTeam]; return a[Math.floor(Math.random() * a.length)] + '_' + simTeam; }
+function simGift(t, count = 1, nick) {
+  const nickname = nick || simUser();
+  socket.emit('simulate', { type: 'chat', nickname, comment: simTeam === 'def' ? '1' : '2' });
+  setTimeout(() => socket.emit('simulate', { type: 'gift', nickname, diamonds: t.d, name: t.n, count }), 60);
+}
+$('tDef').onclick = () => { simTeam = 'def'; $('tDef').classList.add('on'); $('tAtk').classList.remove('on'); renderTiers(); };
+$('tAtk').onclick = () => { simTeam = 'atk'; $('tAtk').classList.add('on'); $('tDef').classList.remove('on'); renderTiers(); };
+$('sLike').onclick = () => { const n = simUser(); socket.emit('simulate', { type: 'chat', nickname: n, comment: simTeam === 'def' ? '1' : '2' }); socket.emit('simulate', { type: 'like', nickname: n, count: 30 }); };
+$('sFollow').onclick = () => socket.emit('simulate', { type: 'follow' });
+$('sShare').onclick = () => socket.emit('simulate', { type: 'share' });
+$('sStreak').onclick = () => simGift(TIERS[0], 15);
+$('sChaos').onclick = () => {
+  for (let i = 0; i < 60; i++) setTimeout(() => {
+    simTeam = Math.random() < 0.5 ? 'def' : 'atk';
+    const r = Math.random(); const t = r < 0.55 ? TIERS[0] : r < 0.8 ? TIERS[1] : r < 0.93 ? TIERS[2] : r < 0.98 ? TIERS[3] : TIERS[4];
+    if (Math.random() < 0.2) socket.emit('simulate', { type: 'like', nickname: simUser(), count: 20 });
+    else simGift(t, 1 + Math.floor(Math.random() * 3));
+  }, i * 120);
+  setTimeout(() => $('tDef').click(), 60 * 120 + 100);
+};
+renderTiers();
+
+// ---- Bağlantı
+$('btnConnect').onclick = () => socket.emit('connect-tiktok', { username: $('username').value, signApiKey: $('apikey').value });
+$('username').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnConnect').click(); });
+$('btnDisconnect').onclick = () => socket.emit('disconnect-tiktok');
+socket.on('config', (c) => {
+  if (c.username && !$('username').value) $('username').value = c.username;
+  if (c.hasKey) $('apikey').placeholder = '•••••• (kayıtlı)';
+  const g = c.game || {};
+  if (g.roundSeconds) $('setRound').value = g.roundSeconds;
+  if (g.castleHpMul) $('setHp').value = g.castleHpMul;
+  if (g.streamerName) $('setName').value = g.streamerName;
+  if (g.defaultTeam) $('setTeam').value = g.defaultTeam;
+  if (typeof g.sound === 'boolean') $('setSound').checked = g.sound;
+  if (typeof g.passiveEnemies === 'boolean') $('setPassive').checked = g.passiveEnemies;
+  if (typeof g.showRightGuide === 'boolean') $('setRightGuide').checked = g.showRightGuide;
+});
+socket.on('status', (s) => {
+  $('statusBox').className = 'status s-' + s.state;
+  $('statusText').textContent = s.message;
+  const st = s.stats || {};
+  $('stViewers').textContent = st.viewers || 0; $('stGifts').textContent = st.gifts || 0;
+  $('stDiamonds').textContent = st.diamonds || 0; $('stLikes').textContent = st.likes || 0;
+});
+socket.on('disconnect', () => { $('statusBox').className = 'status s-error'; $('statusText').textContent = 'Sunucu kapalı! start.bat ile başlat.'; });
+
+// ---- Oyun durumu
+const phaseTR = { intro: 'Başlıyor', battle: 'Savaş', end: 'Tur Sonu' };
+socket.on('game-state', (g) => {
+  $('gPhase').textContent = phaseTR[g.phase] || g.phase;
+  $('gHp').textContent = `${Math.round(g.hp / g.max * 100)}%`;
+  $('gTime').textContent = `${Math.floor(g.timeLeft / 60)}:${String(g.timeLeft % 60).padStart(2, '0')}`;
+  $('gUnits').textContent = `${g.units.def}/${g.units.atk}`;
+  $('gLevel').textContent = g.level; $('gFps').textContent = g.fps;
+});
+const ctl = (action) => socket.emit('game-control', { action });
+$('cPause').onclick = () => ctl('pause'); $('cNext').onclick = () => ctl('next'); $('cHeal').onclick = () => ctl('heal');
+$('cReset').onclick = () => { if (confirm('Oyun tamamen sıfırlansın mı?')) ctl('reset'); };
+$('cTeams').onclick = () => ctl('clearTeams');
+$('btnSave').onclick = () => {
+  socket.emit('game-settings', {
+    roundSeconds: Number($('setRound').value) || 180, castleHpMul: Number($('setHp').value) || 1,
+    streamerName: $('setName').value.trim(), defaultTeam: $('setTeam').value,
+    sound: $('setSound').checked, passiveEnemies: $('setPassive').checked, showRightGuide: $('setRightGuide').checked,
+  });
+  $('btnSave').textContent = '✅ Uygulandı'; setTimeout(() => ($('btnSave').textContent = '💾 Ayarları Uygula'), 1500);
+};
+
+// ---- Olay akışı
+const log = $('log');
+socket.on('game-event', (e) => {
+  const u = e.user ? e.user.nickname : '';
+  let t = '';
+  if (e.type === 'gift') t = `🎁 ${u}: ${e.gift.name} x${e.count} (${e.gift.diamonds} jeton)`;
+  else if (e.type === 'chat') t = `💬 ${u}: ${e.comment}`;
+  else if (e.type === 'like') t = `❤️ ${u}: ${e.count} beğeni`;
+  else if (e.type === 'follow') t = `➕ ${u} takip etti`;
+  else if (e.type === 'share') t = `🔗 ${u} paylaştı`;
+  else if (e.type === 'join') return;
+  else t = `ℹ️ ${e.type} ${e.message || ''}`;
+  const d = document.createElement('div');
+  d.textContent = `${new Date().toLocaleTimeString('tr-TR')}  ${t}${e.source === 'sim' ? '  [test]' : ''}`;
+  log.prepend(d);
+  while (log.childNodes.length > 150) log.removeChild(log.lastChild);
+});
+</script>
+</body>
+</html>
