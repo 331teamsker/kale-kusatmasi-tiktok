@@ -15,13 +15,12 @@ const SIEGE_Y = 1150;          // düşmanların sura dayandığı çizgi
 const CASTLE_X = 220, CASTLE_Y = 940, CASTLE_W = 640, CASTLE_H = 560;
 const MAX_UNITS_PER_TEAM = 85;
 // TikTok LIVE güvenli alanı (1080x1920): üst ~220px ve alt ~660px mobilde TikTok arayüzü/yorumlarla kapanır.
-// Kale ve portal tam ortada (FIELD_CX=540), hediyeler iki yan sütunda simetrik yer alır.
+// Oyun ekranında hediye kartı yoktur; kale ve savaş alanı tam ortada (FIELD_CX=540) ferah şekilde yerleşir.
 const SCR_HORIZON = 445;       // ekran ufuk çizgisi (tam yatay ve simetrik)
-const COL_W = 216, COL_LX = 14, COL_RX = W - 14 - 216;
 const FIELD_CX = 540;          // savaş alanı TAM ORTA eksen
-const WORLD_S = 0.78;          // kale 499x437, ekran x=290..790, y=768..1205
+const WORLD_S = 0.80;          // kale 512x448, ekran x=284..796, y=787..1235
 const WORLD_OX = FIELD_CX - 540 * WORLD_S;
-const WORLD_OY = 1205 - 1500 * WORLD_S;
+const WORLD_OY = 1235 - 1500 * WORLD_S;
 
 const settings = {
   roundSeconds: 180,
@@ -30,110 +29,18 @@ const settings = {
   streamerName: 'YAYINCI',
   sound: true,
   passiveEnemies: true,
-  showRightGuide: true,
   tts: true,
   showSafeZone: /safe=1/.test(location.search),
 };
 
 const TIERS = [
-  { min: 1,    key: 'rose',   icon: '🌹', label: '1',     name: 'Gül',            def: '2 Şövalye',   atk: '3 Goblin' },
-  { min: 5,    key: 'heart',  icon: '🫰', label: '5',     name: 'Parmak Kalp',    def: '3 Okçu',      atk: '3 Ork' },
-  { min: 30,   key: 'donut',  icon: '🍩', label: '30',    name: 'Donut',          def: 'Can+Kalkan',  atk: 'Dev Trol' },
-  { min: 99,   key: 'cap',    icon: '🎩', label: '99',    name: 'Şapka',          def: 'Yıldırım',    atk: 'Meteor' },
-  { min: 500,  key: 'gun',    icon: '🔫', label: '500',   name: 'Para Tabancası', def: 'Altın Ejder', atk: 'Kara Ejder' },
-  { min: 1000, key: 'galaxy', icon: '🌌', label: '1.000', name: 'Galaksi',        def: 'KUTSAL',      atk: 'KIYAMET' },
+  { min: 1,    key: 'rose',   name: 'Gül',            def: '2 Şövalye',   atk: '3 Goblin' },
+  { min: 5,    key: 'heart',  name: 'Parmak Kalp',    def: '3 Okçu',      atk: '3 Ork' },
+  { min: 30,   key: 'donut',  name: 'Donut',          def: 'Can+Kalkan',  atk: 'Dev Trol' },
+  { min: 99,   key: 'cap',    name: 'Şapka',          def: 'Yıldırım',    atk: 'Meteor' },
+  { min: 500,  key: 'gun',    name: 'Para Tabancası', def: 'Altın Ejder', atk: 'Kara Ejder' },
+  { min: 1000, key: 'galaxy', name: 'Galaksi',        def: 'KUTSAL',      atk: 'KIYAMET' },
 ];
-// Vektörel HD Hediye İkonları (256x256 süper-örneklemeli keskin önbellek)
-const tierCanvases = TIERS.map((t) => {
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
-  const g = cv.getContext('2d');
-  g.scale(2, 2);
-  g.translate(64, 64);
-  // Hafif dairesel arka parlama
-  const bg = g.createRadialGradient(0, 0, 8, 0, 0, 58);
-  const glowCols = {
-    rose: 'rgba(255,60,110,0.34)', heart: 'rgba(255,95,160,0.36)', donut: 'rgba(255,140,210,0.34)',
-    cap: 'rgba(70,150,255,0.36)', gun: 'rgba(74,222,128,0.32)', galaxy: 'rgba(168,85,247,0.42)',
-  };
-  bg.addColorStop(0, glowCols[t.key] || 'rgba(255,215,90,0.3)');
-  bg.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = bg; g.beginPath(); g.arc(0, 0, 58, 0, Math.PI * 2); g.fill();
-
-  if (t.key === 'rose') {
-    g.strokeStyle = '#22c55e'; g.lineWidth = 8; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(0, 10); g.quadraticCurveTo(-4, 34, 2, 54); g.stroke();
-    g.fillStyle = '#4ade80';
-    g.beginPath(); g.ellipse(-16, 30, 15, 7.5, -0.5, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(16, 36, 14, 6.5, 0.5, 0, Math.PI * 2); g.fill();
-    const rg = g.createRadialGradient(-8, -18, 4, 0, -10, 36);
-    rg.addColorStop(0, '#ff9ebb'); rg.addColorStop(0.5, '#f4184f'); rg.addColorStop(1, '#7f0624');
-    g.fillStyle = rg; g.beginPath(); g.arc(0, -10, 33, 0, Math.PI * 2); g.fill();
-    g.lineWidth = 2.5; g.strokeStyle = '#ffd1df'; g.stroke();
-    g.strokeStyle = 'rgba(255,220,232,0.85)'; g.lineWidth = 3.2;
-    g.beginPath(); g.arc(-2, -12, 20, 0.15, Math.PI * 1.45); g.stroke();
-    g.beginPath(); g.arc(2, -10, 10, 0, Math.PI * 1.6); g.stroke();
-  } else if (t.key === 'heart') {
-    const hg = g.createLinearGradient(-32, -40, 32, 34);
-    hg.addColorStop(0, '#ffa3c8'); hg.addColorStop(0.5, '#ff3b7f'); hg.addColorStop(1, '#b80f4c');
-    g.fillStyle = hg; g.shadowColor = '#ff4d8d'; g.shadowBlur = 16;
-    g.beginPath(); g.moveTo(0, 40); g.bezierCurveTo(-54, 8, -46, -42, 0, -14); g.bezierCurveTo(46, -42, 54, 8, 0, 40); g.fill();
-    g.shadowBlur = 0; g.strokeStyle = '#ffd6e6'; g.lineWidth = 2.5; g.stroke();
-    g.fillStyle = 'rgba(255,255,255,0.55)';
-    g.beginPath(); g.ellipse(-16, -15, 10, 5.5, -0.6, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#ffe066'; g.beginPath(); g.arc(30, -28, 5, 0, Math.PI * 2); g.arc(-32, -22, 4, 0, Math.PI * 2); g.fill();
-  } else if (t.key === 'donut') {
-    const dg = g.createRadialGradient(-8, -8, 12, 0, 0, 48);
-    dg.addColorStop(0, '#f7cb87'); dg.addColorStop(1, '#b56e28');
-    g.fillStyle = dg; g.beginPath(); g.arc(0, 0, 46, 0, Math.PI * 2); g.fill();
-    const ig = g.createLinearGradient(-40, -40, 40, 40);
-    ig.addColorStop(0, '#ff85b8'); ig.addColorStop(0.5, '#ff4d88'); ig.addColorStop(1, '#6ce0ff');
-    g.fillStyle = ig; g.beginPath(); g.arc(0, 0, 42, 0, Math.PI * 2); g.fill();
-    g.globalCompositeOperation = 'destination-out';
-    g.beginPath(); g.arc(0, 0, 15, 0, Math.PI * 2); g.fill();
-    g.globalCompositeOperation = 'source-over';
-    g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 42, -2.5, -0.5); g.stroke();
-    ['#fff', '#ffe23f', '#6dff9e', '#5ce1e6'].forEach((col, idx) => {
-      g.fillStyle = col;
-      const a = idx * 1.5 + 0.4;
-      g.fillRect(Math.cos(a) * 26 - 4, Math.sin(a) * 26 - 2, 9, 4);
-      g.fillRect(Math.cos(a + 0.8) * 30 - 3, Math.sin(a + 0.8) * 30 - 2, 8, 4);
-    });
-  } else if (t.key === 'cap') {
-    const cg1 = g.createLinearGradient(-40, 0, 40, 20);
-    cg1.addColorStop(0, '#60a5fa'); cg1.addColorStop(1, '#1d4ed8');
-    g.fillStyle = cg1; g.strokeStyle = '#dbeafe'; g.lineWidth = 3;
-    g.beginPath(); g.ellipse(0, 14, 44, 14, -0.1, 0, Math.PI * 2); g.fill(); g.stroke();
-    const cg2 = g.createLinearGradient(0, -24, 0, 12);
-    cg2.addColorStop(0, '#3b82f6'); cg2.addColorStop(1, '#1e3a8a');
-    g.fillStyle = cg2; g.beginPath(); g.arc(0, 8, 28, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = '#ffd23f'; g.fillRect(-26, 2, 52, 8);
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(-10, -10, 4, 0, Math.PI * 2); g.fill();
-  } else if (t.key === 'gun') {
-    g.save(); g.rotate(-0.2);
-    const gg = g.createLinearGradient(-40, -20, 32, 16);
-    gg.addColorStop(0, '#ff85c0'); gg.addColorStop(1, '#db2777');
-    g.fillStyle = gg; g.strokeStyle = '#fce7f3'; g.lineWidth = 3;
-    g.beginPath(); g.roundRect(-42, -20, 74, 30, 8); g.fill(); g.stroke();
-    g.fillStyle = '#be185d'; g.beginPath(); g.roundRect(-24, 6, 22, 34, 6); g.fill(); g.stroke();
-    g.fillStyle = '#4ade80'; g.strokeStyle = '#bbf7d0'; g.lineWidth = 2; g.fillRect(14, -30, 30, 18); g.strokeRect(14, -30, 30, 18);
-    g.fillStyle = '#fff'; g.font = '900 18px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$$', -6, -4);
-    g.restore();
-  } else if (t.key === 'galaxy') {
-    const gg = g.createRadialGradient(0, 0, 4, 0, 0, 52);
-    gg.addColorStop(0, '#ffffff'); gg.addColorStop(0.25, '#c084fc'); gg.addColorStop(0.6, '#2563eb'); gg.addColorStop(1, 'rgba(15,23,42,0)');
-    g.fillStyle = gg; g.beginPath(); g.arc(0, 0, 52, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#bae6fd'; g.lineWidth = 5;
-    g.beginPath(); g.ellipse(0, 0, 48, 16, -0.45, 0, Math.PI * 2); g.stroke();
-    g.strokeStyle = 'rgba(244,114,182,0.85)'; g.lineWidth = 2.5;
-    g.beginPath(); g.ellipse(0, 0, 40, 12, 0.35, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = '#fde047'; g.beginPath(); g.arc(-28, -22, 4.5, 0, Math.PI * 2); g.arc(32, 20, 4, 0, Math.PI * 2); g.arc(24, -26, 3, 0, Math.PI * 2); g.fill();
-  }
-  return cv;
-});
-function drawTierIcon(c, i, x, y, size) {
-  const cv = tierCanvases[i];
-  if (cv) c.drawImage(cv, x, y, size, size);
-}
 function tierOf(diamonds) {
   let t = 0;
   for (let i = 0; i < TIERS.length; i++) if (diamonds >= TIERS[i].min) t = i;
@@ -693,7 +600,7 @@ function updateUnits(dt) {
         b.x += dx * push * (1 - wa); b.y += dy * push * (1 - wa) * 0.4;
       }
     }
-    a.x = clamp(a.x, 155, 925);
+    a.x = clamp(a.x, 60, 1020);
     a.y = clamp(a.y, HORIZON - 10, WALL_Y + 10);
   }
 
@@ -843,14 +750,6 @@ function addBanner(text, color) { banner = { text, color, life: 3, max: 3 }; }
 // ------------------------------------------------------------
 //  TikTok olaylarını işleme
 // ------------------------------------------------------------
-const giftImgCache = new Map();
-function giftImage(url) {
-  if (!url) return null;
-  let a = giftImgCache.get(url);
-  if (!a) { const img = new Image(); img.referrerPolicy = 'no-referrer'; a = { img, ok: false }; img.onload = () => (a.ok = true); img.src = url; giftImgCache.set(url, a); }
-  return a.ok ? a.img : null;
-}
-
 const DEF_WORDS = ['1', 'koru', 'k', 'defend', '🛡', '🛡️', 'koruyucu', 'savun'];
 const ATK_WORDS = ['2', 'yık', 'yik', 'y', 'attack', '💀', 'yıkıcı', 'yikici', 'saldır', 'saldir'];
 function parseTeamChat(raw) {
@@ -914,7 +813,7 @@ function handleEvent(evt) {
         }
       }
       const fx = team === 'def' ? TIERS[tier].def : TIERS[tier].atk;
-      addToast(user, team, `${g.name}${count > 1 ? ' x' + count : ''}${frenzyMul > 1 ? ' (2x!)' : ''} ➜ ${fx}`, g, tier >= 3 ? 5 : 3.6);
+      addToast(user, team, `${g.name}${count > 1 ? ' x' + count : ''}${frenzyMul > 1 ? ' (2x!)' : ''} ➜ ${fx}`, null, tier >= 3 ? 5 : 3.6);
       if (tier >= 3 && tier <= 4) addSplash(team === 'def' ? (tier === 3 ? '⚡ YILDIRIM FIRTINASI ⚡' : '🐉 ALTIN EJDERHA 🐉') : (tier === 3 ? '☄ METEOR YAĞMURU ☄' : '🐲 KARA EJDERHA 🐲'), user, TEAM[team].color, `${user.nickname} gönderdi!`);
       if (tier === 2 && team === 'atk') addBanner(`👹 ${user.nickname} DEV TROL gönderdi!`, '#ff6b6b');
       SFX.gift();
@@ -925,7 +824,7 @@ function handleEvent(evt) {
       const n = Math.max(1, Math.min(evt.count || 1, 200));
       G.likeAcc[team] += n;
       G.totalLikes = Math.max(G.totalLikes + n, Number(evt.total || 0));
-      for (let i = 0; i < Math.min(n, 6); i++) G.hearts.push({ x: rand(790, 840), y: 1230, vx: rand(-35, 25), vy: rand(-260, -160), life: rand(1.4, 2.2), max: 2, size: rand(26, 40), hue: team === 'def' ? rand(330, 360) : rand(0, 20), wob: rand(0, 6) });
+      for (let i = 0; i < Math.min(n, 6); i++) G.hearts.push({ x: rand(920, 1020), y: 1230, vx: rand(-35, 25), vy: rand(-260, -160), life: rand(1.4, 2.2), max: 2, size: rand(26, 40), hue: team === 'def' ? rand(330, 360) : rand(0, 20), wob: rand(0, 6) });
       if (G.hearts.length > 60) G.hearts.splice(0, G.hearts.length - 60);
       while (G.likeAcc[team] >= 30) {
         G.likeAcc[team] -= 30;
@@ -1809,7 +1708,6 @@ function drawHUD(c) {
   c.restore();
 
   drawBottomPanel(c);
-  if (settings.showRightGuide) drawGiftColumns(c);
   // Dinamik Kombo / Boss / Şampiyon çubuğu (y=390..422, savaş alanı üzerinde)
   const barX = FIELD_CX;
   if (G.combo.timer > 0 && G.combo.count >= 2) {
@@ -1820,7 +1718,7 @@ function drawHUD(c) {
     c.fillStyle = G.combo.count >= 8 ? '#ff9f1c' : '#ffd23f'; rr(c, barX - 206, 393, Math.max(24, 412 * pct), 26, 13); c.fill();
     c.font = `900 17px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.lineWidth = 4; c.strokeStyle = '#000';
-    const ct = `🔥 ${G.combo.count}x HEDİYE KOMBO • ${mult}`;
+    const ct = `🔥 ${G.combo.count}x KOMBO • ${mult}`;
     c.strokeText(ct, barX, 407); c.fillStyle = '#fff'; c.fillText(ct, barX, 407);
     c.restore();
   } else {
@@ -1847,51 +1745,6 @@ function drawHUD(c) {
   }
   drawToasts(c);
   drawBanner(c);
-}
-
-function drawGiftColumns(c) {
-  const gy = 446, gw = COL_W, rowH = 144, gap = 10, startY = gy + 42;
-  const cols = [
-    { gx: COL_LX, title: '🎁 HEDİYELER', start: 0, count: 3, bg: 'rgba(12,10,32,0.94)', brd: 'rgba(233,196,90,0.88)' },
-    { gx: COL_RX, title: '🔥 BÜYÜK GÜÇ', start: 3, count: 3, bg: 'rgba(28,12,26,0.94)', brd: 'rgba(255,180,70,0.90)' },
-  ];
-  c.save();
-  for (const col of cols) {
-    const gx = col.gx;
-    c.fillStyle = col.bg; rr(c, gx, gy, gw, 34, 11); c.fill();
-    c.strokeStyle = col.brd; c.lineWidth = 2.5; c.stroke();
-    c.font = `900 20px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillStyle = '#ffe28a'; c.fillText(col.title, gx + gw / 2, gy + 18);
-
-    for (let k = 0; k < col.count; k++) {
-      const i = col.start + k;
-      const t = TIERS[i];
-      const y = startY + k * (rowH + gap);
-      const hot = G.tierPulse && G.tierPulse[i] > 0 ? G.tierPulse[i] : 0;
-      const g = c.createLinearGradient(gx, y, gx, y + rowH);
-      g.addColorStop(0, i >= 4 ? 'rgba(72,46,14,0.94)' : 'rgba(18,18,48,0.92)');
-      g.addColorStop(1, 'rgba(8,8,24,0.96)');
-      c.fillStyle = g; rr(c, gx, y, gw, rowH, 15); c.fill();
-      c.lineWidth = 2.5 + hot * 3.5;
-      c.strokeStyle = hot > 0 ? `rgba(255,225,110,${0.72 + hot * 0.28})` : (i >= 4 ? 'rgba(255,210,80,0.7)' : 'rgba(140,150,230,0.55)');
-      if (hot > 0) { c.shadowColor = '#ffd23f'; c.shadowBlur = 20 * hot; }
-      c.stroke(); c.shadowBlur = 0;
-
-      // 60x60 HD hediye ikonu + isim ve jeton
-      drawTierIcon(c, i, gx + 8, y + 8, 60);
-      c.textAlign = 'left';
-      c.font = `900 18px ${FONT}`; c.fillStyle = '#fff'; c.fillText(fitText(c, t.name, gw - 82), gx + 74, y + 26);
-      c.font = `900 19px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText(`${t.label} 💎`, gx + 74, y + 52);
-
-      // Geniş, mobilden bile rahat okunan KORU / YIK satırları
-      c.font = `800 17px ${FONT}`;
-      c.fillStyle = 'rgba(63,169,255,0.28)'; rr(c, gx + 8, y + 76, gw - 16, 28, 8); c.fill();
-      c.fillStyle = '#bce3ff'; c.fillText(fitText(c, '🛡 ' + t.def, gw - 28), gx + 14, y + 90);
-      c.fillStyle = 'rgba(255,74,90,0.28)'; rr(c, gx + 8, y + 109, gw - 16, 28, 8); c.fill();
-      c.fillStyle = '#ffbac2'; c.fillText(fitText(c, '💀 ' + t.atk, gw - 28), gx + 14, y + 123);
-    }
-  }
-  c.restore();
 }
 
 function drawBottomPanel(c) {
@@ -1953,31 +1806,29 @@ function drawLeaderboard(c, x, y, w, h, team) {
 }
 
 function drawToasts(c) {
-  let y = 954;
+  let y = 454;
   for (let i = 0; i < G.toasts.length; i++) {
     const t = G.toasts[i];
     const T = TEAM[t.team];
     const inT = Math.min(1, t.t / 0.25), outT = Math.min(1, t.life / 0.4);
-    const slide = (1 - easeOutBack(inT)) * -320;
+    const slide = (1 - easeOutBack(inT)) * -400;
     c.save();
     c.globalAlpha = outT;
-    const gi = t.gift && giftImage(t.gift.image);
-    const textMax = gi ? 155 : 196;
-    c.font = `800 17px ${FONT}`;
+    const textMax = 278;
+    c.font = `800 19px ${FONT}`;
     const nameW = Math.min(textMax, c.measureText(t.user.nickname).width);
-    c.font = `700 16px ${FONT}`;
+    c.font = `700 17px ${FONT}`;
     const text = fitText(c, t.text, textMax);
-    const w = Math.min(266, Math.max(nameW, c.measureText(text).width) + 68 + (gi ? 46 : 12)), h = 66, x = 14 + slide;
+    const w = Math.min(360, Math.max(nameW, c.measureText(text).width) + 78), h = 58, x = 16 + slide;
     const g = c.createLinearGradient(x, 0, x + w, 0);
     g.addColorStop(0, team2rgba(t.team, 0.92)); g.addColorStop(1, 'rgba(12,12,30,0.82)');
     c.fillStyle = g; rr(c, x, y, w, h, 24); c.fill();
     c.strokeStyle = T.color; c.lineWidth = 2; c.stroke();
-    drawAvatar(c, t.user, x + 28, y + 33, 20, '#fff');
+    drawAvatar(c, t.user, x + 29, y + 29, 21, '#fff');
     c.textAlign = 'left'; c.textBaseline = 'middle';
-    c.font = `800 17px ${FONT}`; c.fillStyle = '#fff';
-    c.fillText(fitText(c, t.user.nickname, textMax), x + 56, y + 21);
-    c.font = `700 16px ${FONT}`; c.fillStyle = '#ffe9a8'; c.fillText(text, x + 56, y + 45);
-    if (gi) c.drawImage(gi, x + w - 48, y + 11, 44, 44);
+    c.font = `800 19px ${FONT}`; c.fillStyle = '#fff';
+    c.fillText(fitText(c, t.user.nickname, textMax), x + 58, y + 19);
+    c.font = `700 17px ${FONT}`; c.fillStyle = '#ffe9a8'; c.fillText(text, x + 58, y + 40);
     c.restore();
     y += h + 8;
   }
@@ -1993,7 +1844,7 @@ function drawBanner(c) {
   else if (G.phase === 'battle' && pct < 0.3) { text = '⚠️ KALE TEHLİKEDE! Hediye at, kaleyi kurtar! ⚠️'; color = '#ff4757'; }
   if (!text) return;
   const cx = FIELD_CX;
-  const maxW = settings.showRightGuide ? 580 : 1000;
+  const maxW = 940;
   const a = banner && banner.life > 0 ? Math.min(1, banner.life * 2, (banner.max - banner.life) * 4) : 0.75 + 0.25 * Math.sin(G.time * 6);
   c.save(); c.globalAlpha = a;
   c.font = `900 26px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -2012,7 +1863,7 @@ function drawSplashes(c, dt) {
   const s = G.splashes[0];
   if (!s) return;
   const t = 1 - s.life / s.max;
-  const sc = (t < 0.12 ? easeOutBack(t / 0.12) : 1) * (settings.showRightGuide ? 0.78 : 1);
+  const sc = t < 0.12 ? easeOutBack(t / 0.12) : 1;
   const a = Math.min(1, s.life / 0.4);
   const cx = FIELD_CX;
   c.save(); c.globalAlpha = a;
@@ -2118,7 +1969,6 @@ function drawConnBadge(c) {
 // ------------------------------------------------------------
 //  Ana döngü
 // ------------------------------------------------------------
-G.tierPulse = [0, 0, 0, 0, 0, 0];
 let last = performance.now();
 let fpsAcc = 0, fpsN = 0; G.fps = 60;
 
@@ -2134,7 +1984,6 @@ function update(dt) {
     G.clickMarkers[i].life -= dt;
     if (G.clickMarkers[i].life <= 0) G.clickMarkers.splice(i, 1);
   }
-  for (let i = 0; i < 6; i++) G.tierPulse[i] = Math.max(0, G.tierPulse[i] - dt * 1.2);
   G.castle.flash = Math.max(0, G.castle.flash - dt * 4);
   if (G.flash) G.flash.a = Math.max(0, G.flash.a - dt * 1.8);
   G.shake = Math.max(0, G.shake - dt * 30);
@@ -2208,7 +2057,7 @@ function drawWideSidebars(c) {
   c.font = `800 18px ${FONT}`; c.fillStyle = '#ffb3d1';
   c.fillText(`❤️ Toplam Beğeni: ${fmt(G.totalLikes)}`, 160, 392);
   c.fillStyle = '#ffe28a';
-  c.fillText(`⚡ Süper Dalga: ${Math.max(G.goalAcc.def, G.goalAcc.atk)}/25 🎁`, 160, 424);
+  c.fillText(`⚡ Süper Dalga: ${Math.max(G.goalAcc.def, G.goalAcc.atk)}/25`, 160, 424);
   c.fillText(`🏰 Kale: ${fmt(G.castle.hp)} / ${fmt(G.castle.max)}`, 160, 456);
   c.restore();
 
@@ -2293,7 +2142,6 @@ function setupSocket() {
   socket.on('game-event', (evt) => {
     try {
       handleEvent(evt);
-      if (evt.type === 'gift' && evt.gift) G.tierPulse[tierOf(evt.gift.diamonds)] = 1;
     } catch (e) { console.error('Olay hatası', e, evt); G.lastError = String(e && e.stack || e); }
   });
   socket.on('status', (st) => { G.connected = st.state === 'connected'; if (st.state === 'connected' && st.username && (settings.streamerName === 'YAYINCI' || settings.streamerName.startsWith('@'))) settings.streamerName = '@' + st.username; });
@@ -2325,7 +2173,6 @@ function applySettings(g) {
   if (typeof g.streamerName === 'string' && g.streamerName.trim()) settings.streamerName = g.streamerName.trim().slice(0, 24).toLocaleUpperCase('tr');
   if (typeof g.sound === 'boolean') { settings.sound = g.sound; SFX.setEnabled(g.sound); }
   if (typeof g.passiveEnemies === 'boolean') settings.passiveEnemies = g.passiveEnemies;
-  if (typeof g.showRightGuide === 'boolean') settings.showRightGuide = g.showRightGuide;
   if (typeof g.tts === 'boolean') settings.tts = g.tts;
   if (typeof g.showSafeZone === 'boolean') settings.showSafeZone = g.showSafeZone;
 }

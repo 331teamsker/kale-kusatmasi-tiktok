@@ -41,6 +41,22 @@
   .gs { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
   .chk { display:flex; align-items:center; gap:8px; margin-top:10px; color:var(--txt); font-size:14px; } .chk input { width:auto; }
   ol { padding-left:18px; margin:6px 0; } li { margin:6px 0; }
+  .card.wide { grid-column: 1 / -1; }
+  .guide-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .guide-head h2 { margin:0; }
+  .guide-wrap { overflow-x:auto; border-radius:12px; border:1px solid #ffffff14; background:#0d0d20; }
+  .guide-table { width:100%; border-collapse:collapse; font-size:14px; }
+  .guide-table th, .guide-table td { padding:10px 12px; text-align:left; border-bottom:1px solid #ffffff10; }
+  .guide-table th { font-size:12px; text-transform:uppercase; letter-spacing:.5px; color:var(--mut); background:#14142c; }
+  .guide-table tr:nth-child(even) td { background:#111127; }
+  .guide-table tr:last-child td { border-bottom:0; }
+  .coin { color:var(--gold); font-weight:800; white-space:nowrap; }
+  .pill-def, .pill-atk { display:inline-block; padding:4px 9px; border-radius:8px; font-weight:700; font-size:13px; }
+  .pill-def { background:rgba(63,169,255,0.18); color:#9fd4ff; border:1px solid rgba(63,169,255,0.35); }
+  .pill-atk { background:rgba(255,74,90,0.18); color:#ffb3bb; border:1px solid rgba(255,74,90,0.35); }
+  .bonus-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:8px; margin-top:12px; }
+  .bonus-item { background:#0d0d20; border:1px solid #ffffff12; border-radius:10px; padding:9px 11px; font-size:13px; line-height:1.45; }
+  .bonus-item b { color:var(--gold); }
 </style>
 </head>
 <body>
@@ -49,6 +65,37 @@
   <a href="/" target="_blank">🎮 Oyun Ekranını Aç</a>
 </header>
 <main>
+  <section class="card wide">
+    <div class="guide-head">
+      <h2>🎁 Hediye & Etkileşim Rehberi (Yayına Ekleme Tablosu)</h2>
+      <button class="gold" id="btnCopyGuide" style="margin-left:auto;padding:7px 13px;font-size:13px">📋 Yayına Kopyala</button>
+    </div>
+    <p class="muted" style="margin:0 0 12px">Oyun ekranında hediye görselleri kapalıdır. Aşağıdaki jeton aralıklarına göre TikTok LIVE Studio / OBS'te kendi hediye panelini ekleyebilirsin:</p>
+    <div class="guide-wrap">
+      <table class="guide-table" id="giftGuideTable">
+        <thead>
+          <tr><th>Jeton Aralığı</th><th>Örnek TikTok Hediyesi</th><th>🛡️ KORU (1) Etkisi</th><th>💀 YIK (2) Etkisi</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="coin">1 – 4 💎</td><td>🌹 Gül (1 💎)</td><td><span class="pill-def">2 Şövalye</span></td><td><span class="pill-atk">3 Goblin</span></td></tr>
+          <tr><td class="coin">5 – 29 💎</td><td>🫰 Parmak Kalp (5 💎)</td><td><span class="pill-def">3 Okçu</span></td><td><span class="pill-atk">3 Ork</span></td></tr>
+          <tr><td class="coin">30 – 98 💎</td><td>🍩 Donut (30 💎)</td><td><span class="pill-def">+%8 Kale Canı + 8 sn Kalkan</span></td><td><span class="pill-atk">1 Dev Trol</span></td></tr>
+          <tr><td class="coin">99 – 499 💎</td><td>🎩 Şapka (99 💎)</td><td><span class="pill-def">Yıldırım Fırtınası (14 yıldırım)</span></td><td><span class="pill-atk">Meteor Yağmuru (8 meteor, -%15 kale)</span></td></tr>
+          <tr><td class="coin">500 – 999 💎</td><td>🔫 Para Tabancası (500 💎)</td><td><span class="pill-def">Altın Ejderha (32 sn ateş)</span></td><td><span class="pill-atk">Kara Ejderha (40 sn bomba)</span></td></tr>
+          <tr><td class="coin">1.000+ 💎</td><td>🌌 Galaksi (1.000 💎)</td><td><span class="pill-def">KUTSAL KALKAN (Tam can + 20 sn ölümsüzlük + 4 Golem + Yıldırım)</span></td><td><span class="pill-atk">KIYAMET (İblis Lordu Boss + 12 Meteor + kalkan kırar)</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="bonus-grid">
+      <div class="bonus-item"><b>💬 Yorum:</b> <code>1</code> = KORU &nbsp;•&nbsp; <code>2</code> = YIK</div>
+      <div class="bonus-item"><b>❤️ Her 30 Beğeni:</b> KORU ➜ Ok Yağmuru + can &nbsp;|&nbsp; YIK ➜ Ateş Topu</div>
+      <div class="bonus-item"><b>➕ Takip:</b> KORU ➜ 2 Şövalye &nbsp;|&nbsp; YIK ➜ 3 Goblin</div>
+      <div class="bonus-item"><b>🔗 Paylaş:</b> KORU ➜ 2 Okçu &nbsp;|&nbsp; YIK ➜ 2 Ork</div>
+      <div class="bonus-item"><b>⚡ Süper Dalga (25 Hediye):</b> KORU ➜ Altın Golem +%5 can &nbsp;|&nbsp; YIK ➜ Dev Trol</div>
+      <div class="bonus-item"><b>🔥 Kombo & Son 30 sn:</b> 8+ hediye = 2x, 20+ = 3x (1–29 💎); son 30 sn tüm hediyeler 2x &nbsp;•&nbsp; <b>🎯 Tıkla:</b> Kaleden ok at!</div>
+    </div>
+  </section>
+
   <section class="card">
     <h2>📡 TikTok Canlı Yayın Bağlantısı</h2>
     <label>TikTok kullanıcı adın (yayın yapan hesap)</label>
@@ -125,7 +172,6 @@
     </select>
     <label class="chk"><input type="checkbox" id="setSound" checked> Ses efektleri</label>
     <label class="chk"><input type="checkbox" id="setPassive" checked> Pasif düşman dalgaları (kale hep baskı altında)</label>
-    <label class="chk"><input type="checkbox" id="setRightGuide" checked> Sağ taraf hediye rehberi</label>
     <label class="chk"><input type="checkbox" id="setTts" checked> Sesli hediye okuma (TTS, 30+ 💎)</label>
     <label class="chk"><input type="checkbox" id="setSafeZone"> TikTok güvenli alan kılavuzu (hizalama için)</label>
     <button class="gold" id="btnSave" style="margin-top:14px;width:100%">💾 Ayarları Uygula</button>
@@ -136,6 +182,7 @@
     <ol class="muted">
       <li><b>TikTok LIVE Studio:</b> Kaynak ekle → <b>Bağlantı (Link)</b> / Tarayıcı kaynağı → <code class="gameUrl">http://localhost:8080/</code> → boyut <b>1080 × 1920</b> → Ekrana Sığdır.</li>
       <li><b>OBS:</b> Kaynak ekle → <b>Tarayıcı</b> → URL <code class="gameUrl">http://localhost:8080/</code>, genişlik <code>1080</code>, yükseklik <code>1920</code>. "Sesi OBS ile kontrol et" işaretlenebilir.</li>
+      <li><b>Sade Oyun Ekranı:</b> Oyun ekranında hediye görselleri yer almaz; hediye bilgilendirme görsellerini yukarıdaki <i>Hediye &amp; Etkileşim Rehberi</i> tablosuna göre TikTok LIVE Studio'da istediğin köşeye kendin ekleyebilirsin.</li>
       <li><b>Hizalama Kontrolü:</b> Yukarıdaki <i>TikTok güvenli alan kılavuzu</i>nu açıp oyun ekranında üst/alt kırmızı alanlara hiçbir bilginin taşmadığını kontrol edebilirsin.</li>
       <li>Yukarıdan kullanıcı adınla <b>Bağlan</b>. Durum yeşil olunca hediyeler oyuna düşer.</li>
     </ol>
@@ -194,6 +241,31 @@ $('sChaos').onclick = () => {
 };
 renderTiers();
 document.querySelectorAll('.gameUrl').forEach((el) => { el.textContent = location.origin + '/'; });
+const GUIDE_TEXT = [
+  'KALE KUŞATMASI — HEDİYE & KOMUT REHBERİ',
+  'Yoruma yaz: 1 = KORU 🛡️ | 2 = YIK 💀',
+  '• 1–4 💎 (Gül): KORU = 2 Şövalye | YIK = 3 Goblin',
+  '• 5–29 💎 (Parmak Kalp): KORU = 3 Okçu | YIK = 3 Ork',
+  '• 30–98 💎 (Donut): KORU = +%8 Can + 8 sn Kalkan | YIK = 1 Dev Trol',
+  '• 99–499 💎 (Şapka): KORU = Yıldırım (14) | YIK = Meteor (8, -%15)',
+  '• 500–999 💎 (Para Tabancası): KORU = Altın Ejderha | YIK = Kara Ejderha',
+  '• 1.000+ 💎 (Galaksi): KORU = Kutsal Kalkan | YIK = Kıyamet (Boss + 12 Meteor)',
+  'Bonus: 30 Beğeni = Ok Yağmuru / Ateş Topu • Takip = 2 Şövalye / 3 Goblin • Paylaş = 2 Okçu / 2 Ork • 25 Hediye = Süper Dalga',
+].join('\n');
+$('btnCopyGuide').onclick = async () => {
+  try {
+    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(GUIDE_TEXT);
+    else {
+      const ta = document.createElement('textarea');
+      ta.value = GUIDE_TEXT; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+    }
+    $('btnCopyGuide').textContent = '✅ Kopyalandı';
+  } catch {
+    $('btnCopyGuide').textContent = '⚠️ Seçip Kopyala';
+  }
+  setTimeout(() => ($('btnCopyGuide').textContent = '📋 Yayına Kopyala'), 1800);
+};
 
 // ---- Bağlantı
 $('btnConnect').onclick = () => socket.emit('connect-tiktok', { username: $('username').value, signApiKey: $('apikey').value });
@@ -209,7 +281,6 @@ socket.on('config', (c) => {
   if (g.defaultTeam) $('setTeam').value = g.defaultTeam;
   if (typeof g.sound === 'boolean') $('setSound').checked = g.sound;
   if (typeof g.passiveEnemies === 'boolean') $('setPassive').checked = g.passiveEnemies;
-  if (typeof g.showRightGuide === 'boolean') $('setRightGuide').checked = g.showRightGuide;
   if (typeof g.tts === 'boolean') $('setTts').checked = g.tts;
   if (typeof g.showSafeZone === 'boolean') $('setSafeZone').checked = g.showSafeZone;
 });
@@ -239,7 +310,7 @@ $('btnSave').onclick = () => {
   socket.emit('game-settings', {
     roundSeconds: Number($('setRound').value) || 180, castleHpMul: Number($('setHp').value) || 1,
     streamerName: $('setName').value.trim(), defaultTeam: $('setTeam').value,
-    sound: $('setSound').checked, passiveEnemies: $('setPassive').checked, showRightGuide: $('setRightGuide').checked, tts: $('setTts').checked, showSafeZone: $('setSafeZone').checked,
+    sound: $('setSound').checked, passiveEnemies: $('setPassive').checked, tts: $('setTts').checked, showSafeZone: $('setSafeZone').checked,
   });
   $('btnSave').textContent = '✅ Uygulandı'; setTimeout(() => ($('btnSave').textContent = '💾 Ayarları Uygula'), 1500);
 };
