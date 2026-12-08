@@ -15,11 +15,11 @@ const SIEGE_Y = 1150;          // düşmanların sura dayandığı çizgi
 const CASTLE_X = 220, CASTLE_Y = 940, CASTLE_W = 640, CASTLE_H = 560;
 const MAX_UNITS_PER_TEAM = 85;
 // TikTok LIVE güvenli alanı (1080x1920): üst ~220px ve alt ~660px mobilde TikTok arayüzü/yorumlarla kapanır.
-// Savaş dünyası sola-yukarı ölçeklenip yerleştirilir, sağda büyük hediye sütunu için yer açılır.
-const SCR_HORIZON = 460;       // ekran ufuk çizgisi
-const GUIDE_X = 758, GUIDE_W = 310;
-const FIELD_CX = 382;          // savaş alanı ekran yatay merkezi (0..750 arası)
-const WORLD_S = 0.76;          // savaş dünyası ölçeği (kale 486x426, ekran y=779..1205)
+// Kale ve portal tam ortada (FIELD_CX=540), hediyeler iki yan sütunda simetrik yer alır.
+const SCR_HORIZON = 445;       // ekran ufuk çizgisi (tam yatay ve simetrik)
+const COL_W = 216, COL_LX = 14, COL_RX = W - 14 - 216;
+const FIELD_CX = 540;          // savaş alanı TAM ORTA eksen
+const WORLD_S = 0.78;          // kale 499x437, ekran x=290..790, y=768..1205
 const WORLD_OX = FIELD_CX - 540 * WORLD_S;
 const WORLD_OY = 1205 - 1500 * WORLD_S;
 
@@ -693,7 +693,7 @@ function updateUnits(dt) {
         b.x += dx * push * (1 - wa); b.y += dy * push * (1 - wa) * 0.4;
       }
     }
-    a.x = clamp(a.x, 70, 990);
+    a.x = clamp(a.x, 155, 925);
     a.y = clamp(a.y, HORIZON - 10, WALL_Y + 10);
   }
 
@@ -925,7 +925,7 @@ function handleEvent(evt) {
       const n = Math.max(1, Math.min(evt.count || 1, 200));
       G.likeAcc[team] += n;
       G.totalLikes = Math.max(G.totalLikes + n, Number(evt.total || 0));
-      for (let i = 0; i < Math.min(n, 6); i++) G.hearts.push({ x: rand(660, 740), y: 1230, vx: rand(-35, 25), vy: rand(-260, -160), life: rand(1.4, 2.2), max: 2, size: rand(26, 40), hue: team === 'def' ? rand(330, 360) : rand(0, 20), wob: rand(0, 6) });
+      for (let i = 0; i < Math.min(n, 6); i++) G.hearts.push({ x: rand(790, 840), y: 1230, vx: rand(-35, 25), vy: rand(-260, -160), life: rand(1.4, 2.2), max: 2, size: rand(26, 40), hue: team === 'def' ? rand(330, 360) : rand(0, 20), wob: rand(0, 6) });
       if (G.hearts.length > 60) G.hearts.splice(0, G.hearts.length - 60);
       while (G.likeAcc[team] >= 30) {
         G.likeAcc[team] -= 30;
@@ -972,51 +972,51 @@ const bgCanvas = makeCanvas(W, H);
 (function drawBackground() {
   const c = bgCanvas.getContext('2d');
   const R = seeded(7);
-  // gökyüzü
-  const sky = c.createLinearGradient(0, 0, 0, SCR_HORIZON + 60);
+  const gy = SCR_HORIZON + 20;
+  // gökyüzü (drawOuterBackdrop ile birebir aynı gradyan)
+  const sky = c.createLinearGradient(0, 0, 0, gy);
   sky.addColorStop(0, '#070a1f'); sky.addColorStop(0.45, '#1b1446'); sky.addColorStop(0.8, '#55245e'); sky.addColorStop(1, '#a8445a');
-  c.fillStyle = sky; c.fillRect(0, 0, W, SCR_HORIZON + 80);
+  c.fillStyle = sky; c.fillRect(0, 0, W, gy + 2);
   // yıldızlar
   for (let i = 0; i < 240; i++) {
     const x = R() * W, y = R() * (SCR_HORIZON - 30), s = R() * 1.8 + 0.3;
     c.fillStyle = `rgba(255,255,255,${0.3 + R() * 0.7})`; c.beginPath(); c.arc(x, y, s, 0, Math.PI * 2); c.fill();
   }
-  // ay (güvenli alanın içinde, rehberin solunda)
-  const mx = 645, my = 295;
-  let g = c.createRadialGradient(mx, my, 18, mx, my, 190);
+  // ay
+  const mx = 735, my = 300;
+  let g = c.createRadialGradient(mx, my, 18, mx, my, 185);
   g.addColorStop(0, 'rgba(255,240,210,0.55)'); g.addColorStop(1, 'rgba(255,240,210,0)');
-  c.fillStyle = g; c.fillRect(mx - 200, my - 200, 400, 400);
-  g = c.createRadialGradient(mx - 12, my - 12, 4, mx, my, 52);
+  c.fillStyle = g; c.fillRect(mx - 190, my - 190, 380, 380);
+  g = c.createRadialGradient(mx - 12, my - 12, 4, mx, my, 50);
   g.addColorStop(0, '#fffaf0'); g.addColorStop(1, '#f2d9a6');
-  c.fillStyle = g; c.beginPath(); c.arc(mx, my, 50, 0, Math.PI * 2); c.fill();
+  c.fillStyle = g; c.beginPath(); c.arc(mx, my, 48, 0, Math.PI * 2); c.fill();
   c.fillStyle = 'rgba(200,170,120,0.35)';
   [[-14, -8, 10], [12, 10, 8], [8, -18, 5], [-7, 18, 6]].forEach(([dx, dy, r]) => { c.beginPath(); c.arc(mx + dx, my + dy, r, 0, Math.PI * 2); c.fill(); });
-  // dağ katmanları
+  // dağ katmanları (kenarlarda yumuşakça gy çizgisine iner, PC görünümünde kesik oluşturmaz)
   const layers = [
-    { base: SCR_HORIZON - 35, amp: 120, col1: '#2a1f4f', col2: '#3b2560', seed: 3 },
-    { base: SCR_HORIZON + 5, amp: 85, col1: '#1d163b', col2: '#2a1d4a', seed: 11 },
-    { base: SCR_HORIZON + 35, amp: 55, col1: '#151230', col2: '#1d1838', seed: 19 },
+    { amp: 135, col1: '#2a1f4f', col2: '#3b2560', seed: 3 },
+    { amp: 95, col1: '#1d163b', col2: '#2a1d4a', seed: 11 },
+    { amp: 60, col1: '#151230', col2: '#1d1838', seed: 19 },
   ];
   for (const L of layers) {
     const r = seeded(L.seed);
-    c.beginPath(); c.moveTo(0, H);
-    let y = L.base - r() * L.amp;
-    for (let x = 0; x <= W + 40; x += 40) {
-      y = clamp(y + (r() - 0.5) * L.amp * 0.6, L.base - L.amp, L.base);
-      c.lineTo(x, y);
+    c.beginPath(); c.moveTo(0, gy + 2);
+    let h = 0;
+    for (let x = 0; x <= W; x += 36) {
+      const env = Math.sin(Math.PI * clamp(x / W, 0, 1));
+      h = clamp(h + (r() - 0.5) * L.amp * 0.7, 0, L.amp);
+      c.lineTo(x, gy - h * env);
     }
-    c.lineTo(W, H); c.closePath();
-    const lg = c.createLinearGradient(0, L.base - L.amp, 0, L.base + 50);
+    c.lineTo(W, gy + 2); c.closePath();
+    const lg = c.createLinearGradient(0, gy - L.amp, 0, gy);
     lg.addColorStop(0, L.col2); lg.addColorStop(1, L.col1);
     c.fillStyle = lg; c.fill();
   }
-  // savaş alanı zemini
-  const gy = SCR_HORIZON + 20;
-  const ground = c.createLinearGradient(0, gy, 0, 1480);
+  // savaş alanı zemini (düz yatay ufuk çizgisi, drawOuterBackdrop ile birebir hizalı)
+  const ground = c.createLinearGradient(0, gy, 0, 1310);
   ground.addColorStop(0, '#2b3a2a'); ground.addColorStop(0.35, '#3c5233'); ground.addColorStop(0.75, '#4a6338'); ground.addColorStop(1, '#3a4d2c');
-  c.fillStyle = ground;
-  c.beginPath(); c.moveTo(0, gy + 18); c.quadraticCurveTo(FIELD_CX, gy - 20, W, gy + 18); c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.fill();
-  // yol (portal -> kale kapısı)
+  c.fillStyle = ground; c.fillRect(0, gy, W, 1310 - gy);
+  // yol (portal -> kale kapısı, tam simetrik orta eksende)
   c.save();
   const road = c.createLinearGradient(0, gy, 0, 1215);
   road.addColorStop(0, 'rgba(120,100,75,0.25)'); road.addColorStop(1, 'rgba(150,125,90,0.55)');
@@ -1024,28 +1024,28 @@ const bgCanvas = makeCanvas(W, H);
   c.beginPath(); c.moveTo(FIELD_CX - 34, gy); c.lineTo(FIELD_CX + 34, gy); c.lineTo(FIELD_CX + 230, 1225); c.lineTo(FIELD_CX - 230, 1225); c.closePath(); c.fill();
   c.restore();
   // çimen dokusu
-  for (let i = 0; i < 2000; i++) {
-    const y = gy + Math.pow(R(), 0.85) * (1260 - gy), x = R() * W;
-    const s = 0.55 + 0.5 * (y - gy) / (1260 - gy);
+  for (let i = 0; i < 1800; i++) {
+    const y = gy + 4 + Math.pow(R(), 0.85) * (1245 - gy), x = R() * W;
+    const s = 0.55 + 0.5 * (y - gy) / (1250 - gy);
     c.strokeStyle = `rgba(${R() < 0.5 ? '120,160,80' : '40,70,35'},${0.25 + R() * 0.35})`;
     c.lineWidth = 1.4 * s; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (R() - 0.5) * 6 * s, y - (4 + R() * 7) * s); c.stroke();
   }
   // taşlar
-  for (let i = 0; i < 32; i++) {
-    const y = gy + 25 + R() * (1200 - gy), x = R() * (GUIDE_X - 40), s = (0.55 + 0.45 * (y - gy) / 800) * (5 + R() * 9);
+  for (let i = 0; i < 30; i++) {
+    const y = gy + 25 + R() * (1180 - gy), x = 220 + R() * 640, s = (0.55 + 0.45 * (y - gy) / 800) * (5 + R() * 9);
     c.fillStyle = 'rgba(30,35,40,0.35)'; c.beginPath(); c.ellipse(x + 2, y + 2, s * 1.2, s * 0.5, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = `rgb(${110 + R() * 30},${110 + R() * 30},${115 + R() * 30})`; c.beginPath(); c.ellipse(x, y - s * 0.3, s, s * 0.6, 0, 0, Math.PI * 2); c.fill();
   }
-  // ağaçlar (savaş alanının sol ve sağ kenarları)
+  // ağaçlar (sol ve sağ kenarlarda simetrik)
   const trees = [];
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 20; i++) {
     const side = i % 2 ? 1 : 0;
-    const x = side ? (635 + R() * 115) : (R() * 130);
-    trees.push({ x, y: gy + 20 + R() * (1240 - gy) });
+    const x = side ? (865 + R() * 195) : (20 + R() * 195);
+    trees.push({ x, y: gy + 25 + R() * (1220 - gy) });
   }
   trees.sort((a, b) => a.y - b.y);
   for (const t of trees) {
-    const s = (0.5 + 0.48 * (t.y - gy) / (1240 - gy)) * (0.85 + R() * 0.4);
+    const s = (0.5 + 0.48 * (t.y - gy) / (1220 - gy)) * (0.85 + R() * 0.35);
     c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(t.x, t.y, 26 * s, 8 * s, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#3d2a1c'; c.fillRect(t.x - 4.5 * s, t.y - 26 * s, 9 * s, 26 * s);
     for (let k = 0; k < 3; k++) {
@@ -1055,13 +1055,13 @@ const bgCanvas = makeCanvas(W, H);
       c.fillStyle = tg; c.beginPath(); c.moveTo(t.x - tw, ty); c.lineTo(t.x, ty - 48 * s); c.lineTo(t.x + tw, ty); c.closePath(); c.fill();
     }
   }
-  // alt koyu geçiş (TikTok alt sohbet alanı için temiz zemin)
-  const bot = c.createLinearGradient(0, 1230, 0, 1340);
-  bot.addColorStop(0, 'rgba(12,10,30,0)'); bot.addColorStop(1, 'rgba(10,9,24,0.96)');
-  c.fillStyle = bot; c.fillRect(0, 1230, W, 110);
-  const botSolid = c.createLinearGradient(0, 1340, 0, H);
+  // alt koyu geçiş (drawOuterBackdrop ile birebir aynı hizada)
+  const bot = c.createLinearGradient(0, 1235, 0, 1310);
+  bot.addColorStop(0, 'rgba(10,9,24,0)'); bot.addColorStop(1, '#0a0918');
+  c.fillStyle = bot; c.fillRect(0, 1235, W, 76);
+  const botSolid = c.createLinearGradient(0, 1310, 0, H);
   botSolid.addColorStop(0, '#0a0918'); botSolid.addColorStop(1, '#060610');
-  c.fillStyle = botSolid; c.fillRect(0, 1340, W, H - 1340);
+  c.fillStyle = botSolid; c.fillRect(0, 1310, W, H - 1310);
 })();
 
 // Kale
@@ -1809,7 +1809,7 @@ function drawHUD(c) {
   c.restore();
 
   drawBottomPanel(c);
-  if (settings.showRightGuide) drawRightGuide(c);
+  if (settings.showRightGuide) drawGiftColumns(c);
   // Dinamik Kombo / Boss / Şampiyon çubuğu (y=390..422, savaş alanı üzerinde)
   const barX = FIELD_CX;
   if (G.combo.timer > 0 && G.combo.count >= 2) {
@@ -1849,42 +1849,47 @@ function drawHUD(c) {
   drawBanner(c);
 }
 
-function drawRightGuide(c) {
-  const gx = GUIDE_X, gy = 428, gw = GUIDE_W, rowH = 122, gap = 8;
+function drawGiftColumns(c) {
+  const gy = 446, gw = COL_W, rowH = 144, gap = 10, startY = gy + 42;
+  const cols = [
+    { gx: COL_LX, title: '🎁 HEDİYELER', start: 0, count: 3, bg: 'rgba(12,10,32,0.94)', brd: 'rgba(233,196,90,0.88)' },
+    { gx: COL_RX, title: '🔥 BÜYÜK GÜÇ', start: 3, count: 3, bg: 'rgba(28,12,26,0.94)', brd: 'rgba(255,180,70,0.90)' },
+  ];
   c.save();
-  // Üst etiket (y=428..466)
-  c.fillStyle = 'rgba(12,10,32,0.94)'; rr(c, gx, gy, gw, 38, 12); c.fill();
-  c.strokeStyle = 'rgba(233,196,90,0.88)'; c.lineWidth = 2.5; c.stroke();
-  c.font = `900 22px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillStyle = '#ffe28a'; c.fillText('🎁 HEDİYELER', gx + gw / 2, gy + 20);
+  for (const col of cols) {
+    const gx = col.gx;
+    c.fillStyle = col.bg; rr(c, gx, gy, gw, 34, 11); c.fill();
+    c.strokeStyle = col.brd; c.lineWidth = 2.5; c.stroke();
+    c.font = `900 20px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#ffe28a'; c.fillText(col.title, gx + gw / 2, gy + 18);
 
-  // 6 büyük, tek yerde, güvenli alan içi hediye kartı (y=474..1246)
-  const startY = gy + 46;
-  for (let i = 0; i < TIERS.length; i++) {
-    const t = TIERS[i];
-    const y = startY + i * (rowH + gap);
-    const hot = G.tierPulse && G.tierPulse[i] > 0 ? G.tierPulse[i] : 0;
-    const g = c.createLinearGradient(gx, y, gx, y + rowH);
-    g.addColorStop(0, i >= 4 ? 'rgba(72,46,14,0.94)' : 'rgba(18,18,48,0.92)');
-    g.addColorStop(1, 'rgba(8,8,24,0.96)');
-    c.fillStyle = g; rr(c, gx, y, gw, rowH, 15); c.fill();
-    c.lineWidth = 2.5 + hot * 3.5;
-    c.strokeStyle = hot > 0 ? `rgba(255,225,110,${0.72 + hot * 0.28})` : (i >= 4 ? 'rgba(255,210,80,0.7)' : 'rgba(140,150,230,0.55)');
-    if (hot > 0) { c.shadowColor = '#ffd23f'; c.shadowBlur = 20 * hot; }
-    c.stroke(); c.shadowBlur = 0;
+    for (let k = 0; k < col.count; k++) {
+      const i = col.start + k;
+      const t = TIERS[i];
+      const y = startY + k * (rowH + gap);
+      const hot = G.tierPulse && G.tierPulse[i] > 0 ? G.tierPulse[i] : 0;
+      const g = c.createLinearGradient(gx, y, gx, y + rowH);
+      g.addColorStop(0, i >= 4 ? 'rgba(72,46,14,0.94)' : 'rgba(18,18,48,0.92)');
+      g.addColorStop(1, 'rgba(8,8,24,0.96)');
+      c.fillStyle = g; rr(c, gx, y, gw, rowH, 15); c.fill();
+      c.lineWidth = 2.5 + hot * 3.5;
+      c.strokeStyle = hot > 0 ? `rgba(255,225,110,${0.72 + hot * 0.28})` : (i >= 4 ? 'rgba(255,210,80,0.7)' : 'rgba(140,150,230,0.55)');
+      if (hot > 0) { c.shadowColor = '#ffd23f'; c.shadowBlur = 20 * hot; }
+      c.stroke(); c.shadowBlur = 0;
 
-    // 62x62 HD hediye ikonu + isim ve jeton
-    drawTierIcon(c, i, gx + 10, y + 4, 62);
-    c.textAlign = 'left';
-    c.font = `900 21px ${FONT}`; c.fillStyle = '#fff'; c.fillText(fitText(c, t.name, gw - 88), gx + 78, y + 23);
-    c.font = `900 20px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText(`${t.label} 💎`, gx + 78, y + 48);
+      // 60x60 HD hediye ikonu + isim ve jeton
+      drawTierIcon(c, i, gx + 8, y + 8, 60);
+      c.textAlign = 'left';
+      c.font = `900 18px ${FONT}`; c.fillStyle = '#fff'; c.fillText(fitText(c, t.name, gw - 82), gx + 74, y + 26);
+      c.font = `900 19px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText(`${t.label} 💎`, gx + 74, y + 52);
 
-    // Geniş, mobilden bile rahat okunan KORU / YIK satırları
-    c.font = `800 18px ${FONT}`;
-    c.fillStyle = 'rgba(63,169,255,0.28)'; rr(c, gx + 8, y + 67, gw - 16, 24, 7); c.fill();
-    c.fillStyle = '#bce3ff'; c.fillText(fitText(c, '🛡 ' + t.def, gw - 26), gx + 15, y + 80);
-    c.fillStyle = 'rgba(255,74,90,0.28)'; rr(c, gx + 8, y + 94, gw - 16, 24, 7); c.fill();
-    c.fillStyle = '#ffbac2'; c.fillText(fitText(c, '💀 ' + t.atk, gw - 26), gx + 15, y + 107);
+      // Geniş, mobilden bile rahat okunan KORU / YIK satırları
+      c.font = `800 17px ${FONT}`;
+      c.fillStyle = 'rgba(63,169,255,0.28)'; rr(c, gx + 8, y + 76, gw - 16, 28, 8); c.fill();
+      c.fillStyle = '#bce3ff'; c.fillText(fitText(c, '🛡 ' + t.def, gw - 28), gx + 14, y + 90);
+      c.fillStyle = 'rgba(255,74,90,0.28)'; rr(c, gx + 8, y + 109, gw - 16, 28, 8); c.fill();
+      c.fillStyle = '#ffbac2'; c.fillText(fitText(c, '💀 ' + t.atk, gw - 28), gx + 14, y + 123);
+    }
   }
   c.restore();
 }
@@ -1948,30 +1953,31 @@ function drawLeaderboard(c, x, y, w, h, team) {
 }
 
 function drawToasts(c) {
-  let y = 434;
+  let y = 954;
   for (let i = 0; i < G.toasts.length; i++) {
     const t = G.toasts[i];
     const T = TEAM[t.team];
     const inT = Math.min(1, t.t / 0.25), outT = Math.min(1, t.life / 0.4);
-    const slide = (1 - easeOutBack(inT)) * -480;
+    const slide = (1 - easeOutBack(inT)) * -320;
     c.save();
     c.globalAlpha = outT;
-    c.font = `800 20px ${FONT}`;
-    const nameW = Math.min(220, c.measureText(t.user.nickname).width);
-    c.font = `700 19px ${FONT}`;
-    const text = fitText(c, t.text, 310);
-    const w = Math.min(435, Math.max(nameW, c.measureText(text).width) + 106), h = 60, x = 16 + slide;
-    const g = c.createLinearGradient(x, 0, x + w, 0);
-    g.addColorStop(0, team2rgba(t.team, 0.92)); g.addColorStop(1, 'rgba(12,12,30,0.78)');
-    c.fillStyle = g; rr(c, x, y, w, h, 30); c.fill();
-    c.strokeStyle = T.color; c.lineWidth = 2; c.stroke();
-    drawAvatar(c, t.user, x + 30, y + 30, 22, '#fff');
     const gi = t.gift && giftImage(t.gift.image);
+    const textMax = gi ? 155 : 196;
+    c.font = `800 17px ${FONT}`;
+    const nameW = Math.min(textMax, c.measureText(t.user.nickname).width);
+    c.font = `700 16px ${FONT}`;
+    const text = fitText(c, t.text, textMax);
+    const w = Math.min(266, Math.max(nameW, c.measureText(text).width) + 68 + (gi ? 46 : 12)), h = 66, x = 14 + slide;
+    const g = c.createLinearGradient(x, 0, x + w, 0);
+    g.addColorStop(0, team2rgba(t.team, 0.92)); g.addColorStop(1, 'rgba(12,12,30,0.82)');
+    c.fillStyle = g; rr(c, x, y, w, h, 24); c.fill();
+    c.strokeStyle = T.color; c.lineWidth = 2; c.stroke();
+    drawAvatar(c, t.user, x + 28, y + 33, 20, '#fff');
     c.textAlign = 'left'; c.textBaseline = 'middle';
-    c.font = `800 20px ${FONT}`; c.fillStyle = '#fff';
-    c.fillText(fitText(c, t.user.nickname, 220), x + 62, y + 19);
-    c.font = `700 19px ${FONT}`; c.fillStyle = '#ffe9a8'; c.fillText(text, x + 62, y + 42);
-    if (gi) c.drawImage(gi, x + w - 4, y + 4, 52, 52);
+    c.font = `800 17px ${FONT}`; c.fillStyle = '#fff';
+    c.fillText(fitText(c, t.user.nickname, textMax), x + 56, y + 21);
+    c.font = `700 16px ${FONT}`; c.fillStyle = '#ffe9a8'; c.fillText(text, x + 56, y + 45);
+    if (gi) c.drawImage(gi, x + w - 48, y + 11, 44, 44);
     c.restore();
     y += h + 8;
   }
@@ -1986,8 +1992,8 @@ function drawBanner(c) {
   else if (G.phase === 'battle' && G.timeLeft <= 30) { text = '🔥 SON 30 SANİYE: TÜM HEDİYELER 2x GÜÇLÜ! 🔥'; color = '#ffd23f'; }
   else if (G.phase === 'battle' && pct < 0.3) { text = '⚠️ KALE TEHLİKEDE! Hediye at, kaleyi kurtar! ⚠️'; color = '#ff4757'; }
   if (!text) return;
-  const cx = settings.showRightGuide ? FIELD_CX : 540;
-  const maxW = settings.showRightGuide ? 700 : 1000;
+  const cx = FIELD_CX;
+  const maxW = settings.showRightGuide ? 580 : 1000;
   const a = banner && banner.life > 0 ? Math.min(1, banner.life * 2, (banner.max - banner.life) * 4) : 0.75 + 0.25 * Math.sin(G.time * 6);
   c.save(); c.globalAlpha = a;
   c.font = `900 26px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -2008,7 +2014,7 @@ function drawSplashes(c, dt) {
   const t = 1 - s.life / s.max;
   const sc = (t < 0.12 ? easeOutBack(t / 0.12) : 1) * (settings.showRightGuide ? 0.78 : 1);
   const a = Math.min(1, s.life / 0.4);
-  const cx = settings.showRightGuide ? FIELD_CX : 540;
+  const cx = FIELD_CX;
   c.save(); c.globalAlpha = a;
   c.translate(cx, 690); c.scale(sc, sc);
   const g = c.createRadialGradient(0, 0, 10, 0, 0, 440);
@@ -2024,7 +2030,7 @@ function drawSplashes(c, dt) {
 }
 
 function drawPhaseOverlay(c) {
-  const cx = settings.showRightGuide ? FIELD_CX : 540;
+  const cx = FIELD_CX;
   if (G.phase === 'intro') {
     const n = Math.max(1, 3 - Math.floor(G.phaseT));
     const t = G.phaseT % 1;
@@ -2157,16 +2163,20 @@ function drawOuterBackdrop(c) {
   // Tüm ekranı (9:18 mobil veya 16:9 PC) siyah boşluksuz dolduran kesintisiz arka plan
   c.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
   const hy = stageY + (SCR_HORIZON + 20) * stageScale;
-  const py = stageY + 1255 * stageScale;
-  const sky = c.createLinearGradient(0, Math.max(0, stageY), 0, hy);
+  const by1 = stageY + 1235 * stageScale;
+  const by2 = stageY + 1310 * stageScale;
+  const sky = c.createLinearGradient(0, stageY, 0, hy);
   sky.addColorStop(0, '#070a1f'); sky.addColorStop(0.45, '#1b1446'); sky.addColorStop(0.8, '#55245e'); sky.addColorStop(1, '#a8445a');
-  c.fillStyle = sky; c.fillRect(0, 0, vw, hy + 2);
-  const gr = c.createLinearGradient(0, hy, 0, py);
-  gr.addColorStop(0, '#2b3a2a'); gr.addColorStop(0.5, '#3c5233'); gr.addColorStop(1, '#3a4d2c');
-  c.fillStyle = gr; c.fillRect(0, hy, vw, py - hy + 2);
-  const bot = c.createLinearGradient(0, py, 0, Math.min(vh, stageY + H * stageScale));
+  c.fillStyle = sky; c.fillRect(0, 0, vw, hy + 1);
+  const gr = c.createLinearGradient(0, hy, 0, by2);
+  gr.addColorStop(0, '#2b3a2a'); gr.addColorStop(0.35, '#3c5233'); gr.addColorStop(0.75, '#4a6338'); gr.addColorStop(1, '#3a4d2c');
+  c.fillStyle = gr; c.fillRect(0, hy, vw, by2 - hy + 1);
+  const fade = c.createLinearGradient(0, by1, 0, by2);
+  fade.addColorStop(0, 'rgba(10,9,24,0)'); fade.addColorStop(1, '#0a0918');
+  c.fillStyle = fade; c.fillRect(0, by1, vw, by2 - by1 + 1);
+  const bot = c.createLinearGradient(0, by2, 0, Math.max(by2 + 1, Math.min(vh, stageY + H * stageScale)));
   bot.addColorStop(0, '#0a0918'); bot.addColorStop(1, '#060610');
-  c.fillStyle = bot; c.fillRect(0, py, vw, vh - py);
+  c.fillStyle = bot; c.fillRect(0, by2, vw, Math.max(0, vh - by2));
 }
 
 function drawWideSidebars(c) {
@@ -2326,8 +2336,7 @@ function shootAtPointer(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
   const sx = (clientX - rect.left - stageX) / stageScale;
   const sy = (clientY - rect.top - stageY) / stageScale;
-  const maxSx = settings.showRightGuide ? GUIDE_X : W;
-  if (sx < 0 || sx > maxSx || sy < 410 || sy > 1255) return;
+  if (sx < 0 || sx > W || sy < 410 || sy > 1250) return;
   const wx = (sx - WORLD_OX) / WORLD_S;
   const wy = (sy - WORLD_OY) / WORLD_S;
   const now = performance.now();
