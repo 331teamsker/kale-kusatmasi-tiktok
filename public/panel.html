@@ -127,15 +127,16 @@
     <label class="chk"><input type="checkbox" id="setPassive" checked> Pasif düşman dalgaları (kale hep baskı altında)</label>
     <label class="chk"><input type="checkbox" id="setRightGuide" checked> Sağ taraf hediye rehberi</label>
     <label class="chk"><input type="checkbox" id="setTts" checked> Sesli hediye okuma (TTS, 30+ 💎)</label>
+    <label class="chk"><input type="checkbox" id="setSafeZone"> TikTok güvenli alan kılavuzu (hizalama için)</label>
     <button class="gold" id="btnSave" style="margin-top:14px;width:100%">💾 Ayarları Uygula</button>
   </section>
 
   <section class="card">
     <h2>📺 Yayına Nasıl Eklenir?</h2>
     <ol class="muted">
-      <li><b>TikTok LIVE Studio:</b> Kaynak ekle → <b>Bağlantı (Link)</b> / Tarayıcı kaynağı → <code>http://localhost:8080/</code> → boyut <b>1080 × 1920</b>.</li>
-      <li><b>OBS:</b> Kaynak ekle → <b>Tarayıcı</b> → URL <code>http://localhost:8080/</code>, genişlik <code>1080</code>, yükseklik <code>1920</code>. "Sesi OBS ile kontrol et" işaretlenebilir.</li>
-      <li>Telefonla yayın yapıyorsan: oyunu bilgisayarda aç, ekranı yayınla (LIVE Studio önerilir).</li>
+      <li><b>TikTok LIVE Studio:</b> Kaynak ekle → <b>Bağlantı (Link)</b> / Tarayıcı kaynağı → <code class="gameUrl">http://localhost:8080/</code> → boyut <b>1080 × 1920</b> → Ekrana Sığdır.</li>
+      <li><b>OBS:</b> Kaynak ekle → <b>Tarayıcı</b> → URL <code class="gameUrl">http://localhost:8080/</code>, genişlik <code>1080</code>, yükseklik <code>1920</code>. "Sesi OBS ile kontrol et" işaretlenebilir.</li>
+      <li><b>Hizalama Kontrolü:</b> Yukarıdaki <i>TikTok güvenli alan kılavuzu</i>nu açıp oyun ekranında üst/alt kırmızı alanlara hiçbir bilginin taşmadığını kontrol edebilirsin.</li>
       <li>Yukarıdan kullanıcı adınla <b>Bağlan</b>. Durum yeşil olunca hediyeler oyuna düşer.</li>
     </ol>
     <p class="muted">İzleyicilere söyle: <b>yoruma 1 yaz = KORU</b>, <b>2 yaz = YIK</b>. Hediye ne kadar büyükse etki o kadar büyük!</p>
@@ -192,6 +193,7 @@ $('sChaos').onclick = () => {
   setTimeout(() => $('tDef').click(), 60 * 120 + 100);
 };
 renderTiers();
+document.querySelectorAll('.gameUrl').forEach((el) => { el.textContent = location.origin + '/'; });
 
 // ---- Bağlantı
 $('btnConnect').onclick = () => socket.emit('connect-tiktok', { username: $('username').value, signApiKey: $('apikey').value });
@@ -209,6 +211,7 @@ socket.on('config', (c) => {
   if (typeof g.passiveEnemies === 'boolean') $('setPassive').checked = g.passiveEnemies;
   if (typeof g.showRightGuide === 'boolean') $('setRightGuide').checked = g.showRightGuide;
   if (typeof g.tts === 'boolean') $('setTts').checked = g.tts;
+  if (typeof g.showSafeZone === 'boolean') $('setSafeZone').checked = g.showSafeZone;
 });
 socket.on('status', (s) => {
   $('statusBox').className = 'status s-' + s.state;
@@ -217,7 +220,7 @@ socket.on('status', (s) => {
   $('stViewers').textContent = st.viewers || 0; $('stGifts').textContent = st.gifts || 0;
   $('stDiamonds').textContent = st.diamonds || 0; $('stLikes').textContent = st.likes || 0;
 });
-socket.on('disconnect', () => { $('statusBox').className = 'status s-error'; $('statusText').textContent = 'Sunucu kapalı! start.bat ile başlat.'; });
+socket.on('disconnect', () => { $('statusBox').className = 'status s-error'; $('statusText').textContent = 'Sunucu bağlantısı koptu — yeniden bağlanılıyor...'; });
 
 // ---- Oyun durumu
 const phaseTR = { intro: 'Başlıyor', battle: 'Savaş', end: 'Tur Sonu' };
@@ -236,7 +239,7 @@ $('btnSave').onclick = () => {
   socket.emit('game-settings', {
     roundSeconds: Number($('setRound').value) || 180, castleHpMul: Number($('setHp').value) || 1,
     streamerName: $('setName').value.trim(), defaultTeam: $('setTeam').value,
-    sound: $('setSound').checked, passiveEnemies: $('setPassive').checked, showRightGuide: $('setRightGuide').checked, tts: $('setTts').checked,
+    sound: $('setSound').checked, passiveEnemies: $('setPassive').checked, showRightGuide: $('setRightGuide').checked, tts: $('setTts').checked, showSafeZone: $('setSafeZone').checked,
   });
   $('btnSave').textContent = '✅ Uygulandı'; setTimeout(() => ($('btnSave').textContent = '💾 Ayarları Uygula'), 1500);
 };

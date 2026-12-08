@@ -14,6 +14,14 @@ const WALL_Y = 1170;           // sur hattı (dünya koordinatı)
 const SIEGE_Y = 1150;          // düşmanların sura dayandığı çizgi
 const CASTLE_X = 220, CASTLE_Y = 940, CASTLE_W = 640, CASTLE_H = 560;
 const MAX_UNITS_PER_TEAM = 85;
+// TikTok LIVE güvenli alanı (1080x1920): üst ~220px ve alt ~660px mobilde TikTok arayüzü/yorumlarla kapanır.
+// Savaş dünyası sola-yukarı ölçeklenip yerleştirilir, sağda büyük hediye sütunu için yer açılır.
+const SCR_HORIZON = 460;       // ekran ufuk çizgisi
+const GUIDE_X = 758, GUIDE_W = 310;
+const FIELD_CX = 382;          // savaş alanı ekran yatay merkezi (0..750 arası)
+const WORLD_S = 0.76;          // savaş dünyası ölçeği (kale 486x426, ekran y=779..1205)
+const WORLD_OX = FIELD_CX - 540 * WORLD_S;
+const WORLD_OY = 1205 - 1500 * WORLD_S;
 
 const settings = {
   roundSeconds: 180,
@@ -24,6 +32,7 @@ const settings = {
   passiveEnemies: true,
   showRightGuide: true,
   tts: true,
+  showSafeZone: /safe=1/.test(location.search),
 };
 
 const TIERS = [
@@ -34,43 +43,55 @@ const TIERS = [
   { min: 500,  key: 'gun',    icon: '🔫', label: '500',   name: 'Para Tabancası', def: 'Altın Ejder', atk: 'Kara Ejder' },
   { min: 1000, key: 'galaxy', icon: '🌌', label: '1.000', name: 'Galaksi',        def: 'KUTSAL',      atk: 'KIYAMET' },
 ];
-// Vektörel HD Hediye İkonları (128x128 keskin önbellek)
+// Vektörel HD Hediye İkonları (256x256 süper-örneklemeli keskin önbellek)
 const tierCanvases = TIERS.map((t) => {
-  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
   const g = cv.getContext('2d');
+  g.scale(2, 2);
   g.translate(64, 64);
+  // Hafif dairesel arka parlama
+  const bg = g.createRadialGradient(0, 0, 8, 0, 0, 58);
+  const glowCols = {
+    rose: 'rgba(255,60,110,0.34)', heart: 'rgba(255,95,160,0.36)', donut: 'rgba(255,140,210,0.34)',
+    cap: 'rgba(70,150,255,0.36)', gun: 'rgba(74,222,128,0.32)', galaxy: 'rgba(168,85,247,0.42)',
+  };
+  bg.addColorStop(0, glowCols[t.key] || 'rgba(255,215,90,0.3)');
+  bg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = bg; g.beginPath(); g.arc(0, 0, 58, 0, Math.PI * 2); g.fill();
+
   if (t.key === 'rose') {
-    // Sap ve yapraklar
-    g.strokeStyle = '#2ea043'; g.lineWidth = 8; g.lineCap = 'round';
+    g.strokeStyle = '#22c55e'; g.lineWidth = 8; g.lineCap = 'round';
     g.beginPath(); g.moveTo(0, 10); g.quadraticCurveTo(-4, 34, 2, 54); g.stroke();
-    g.fillStyle = '#3fb950';
-    g.beginPath(); g.ellipse(-16, 30, 14, 7, -0.5, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(16, 36, 13, 6, 0.5, 0, Math.PI * 2); g.fill();
-    // Gül yaprakları
-    const rg = g.createRadialGradient(-6, -16, 4, 0, -10, 36);
-    rg.addColorStop(0, '#ff7b9c'); rg.addColorStop(0.55, '#e6194b'); rg.addColorStop(1, '#8a0829');
-    g.fillStyle = rg; g.beginPath(); g.arc(0, -10, 32, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#ffb3c6'; g.lineWidth = 3;
-    g.beginPath(); g.arc(-2, -12, 18, 0.2, Math.PI * 1.5); g.stroke();
-    g.beginPath(); g.arc(2, -10, 9, 0, Math.PI * 1.6); g.stroke();
+    g.fillStyle = '#4ade80';
+    g.beginPath(); g.ellipse(-16, 30, 15, 7.5, -0.5, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(16, 36, 14, 6.5, 0.5, 0, Math.PI * 2); g.fill();
+    const rg = g.createRadialGradient(-8, -18, 4, 0, -10, 36);
+    rg.addColorStop(0, '#ff9ebb'); rg.addColorStop(0.5, '#f4184f'); rg.addColorStop(1, '#7f0624');
+    g.fillStyle = rg; g.beginPath(); g.arc(0, -10, 33, 0, Math.PI * 2); g.fill();
+    g.lineWidth = 2.5; g.strokeStyle = '#ffd1df'; g.stroke();
+    g.strokeStyle = 'rgba(255,220,232,0.85)'; g.lineWidth = 3.2;
+    g.beginPath(); g.arc(-2, -12, 20, 0.15, Math.PI * 1.45); g.stroke();
+    g.beginPath(); g.arc(2, -10, 10, 0, Math.PI * 1.6); g.stroke();
   } else if (t.key === 'heart') {
-    const hg = g.createLinearGradient(-30, -40, 30, 30);
-    hg.addColorStop(0, '#ff85b3'); hg.addColorStop(1, '#d91b5c');
-    g.fillStyle = hg; g.shadowColor = '#ff4d8d'; g.shadowBlur = 14;
-    g.beginPath(); g.moveTo(0, 38); g.bezierCurveTo(-52, 8, -44, -40, 0, -14); g.bezierCurveTo(44, -40, 52, 8, 0, 38); g.fill();
-    g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,0.45)';
-    g.beginPath(); g.ellipse(-16, -14, 9, 5, -0.6, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(28, -28, 5, 0, Math.PI * 2); g.arc(-32, -22, 4, 0, Math.PI * 2); g.fill();
+    const hg = g.createLinearGradient(-32, -40, 32, 34);
+    hg.addColorStop(0, '#ffa3c8'); hg.addColorStop(0.5, '#ff3b7f'); hg.addColorStop(1, '#b80f4c');
+    g.fillStyle = hg; g.shadowColor = '#ff4d8d'; g.shadowBlur = 16;
+    g.beginPath(); g.moveTo(0, 40); g.bezierCurveTo(-54, 8, -46, -42, 0, -14); g.bezierCurveTo(46, -42, 54, 8, 0, 40); g.fill();
+    g.shadowBlur = 0; g.strokeStyle = '#ffd6e6'; g.lineWidth = 2.5; g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.55)';
+    g.beginPath(); g.ellipse(-16, -15, 10, 5.5, -0.6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffe066'; g.beginPath(); g.arc(30, -28, 5, 0, Math.PI * 2); g.arc(-32, -22, 4, 0, Math.PI * 2); g.fill();
   } else if (t.key === 'donut') {
     const dg = g.createRadialGradient(-8, -8, 12, 0, 0, 48);
-    dg.addColorStop(0, '#f4c27a'); dg.addColorStop(1, '#c67d33');
+    dg.addColorStop(0, '#f7cb87'); dg.addColorStop(1, '#b56e28');
     g.fillStyle = dg; g.beginPath(); g.arc(0, 0, 46, 0, Math.PI * 2); g.fill();
     const ig = g.createLinearGradient(-40, -40, 40, 40);
-    ig.addColorStop(0, '#ff77aa'); ig.addColorStop(0.5, '#ff4d88'); ig.addColorStop(1, '#84d9ff');
+    ig.addColorStop(0, '#ff85b8'); ig.addColorStop(0.5, '#ff4d88'); ig.addColorStop(1, '#6ce0ff');
     g.fillStyle = ig; g.beginPath(); g.arc(0, 0, 42, 0, Math.PI * 2); g.fill();
     g.globalCompositeOperation = 'destination-out';
     g.beginPath(); g.arc(0, 0, 15, 0, Math.PI * 2); g.fill();
     g.globalCompositeOperation = 'source-over';
+    g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 42, -2.5, -0.5); g.stroke();
     ['#fff', '#ffe23f', '#6dff9e', '#5ce1e6'].forEach((col, idx) => {
       g.fillStyle = col;
       const a = idx * 1.5 + 0.4;
@@ -78,40 +99,34 @@ const tierCanvases = TIERS.map((t) => {
       g.fillRect(Math.cos(a + 0.8) * 30 - 3, Math.sin(a + 0.8) * 30 - 2, 8, 4);
     });
   } else if (t.key === 'cap') {
-    g.fillStyle = '#3b82f6'; g.strokeStyle = '#bfdbfe'; g.lineWidth = 3;
-    g.beginPath(); g.ellipse(0, 14, 42, 14, -0.1, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.fillStyle = '#1d4ed8'; g.beginPath(); g.arc(0, 8, 28, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+    const cg1 = g.createLinearGradient(-40, 0, 40, 20);
+    cg1.addColorStop(0, '#60a5fa'); cg1.addColorStop(1, '#1d4ed8');
+    g.fillStyle = cg1; g.strokeStyle = '#dbeafe'; g.lineWidth = 3;
+    g.beginPath(); g.ellipse(0, 14, 44, 14, -0.1, 0, Math.PI * 2); g.fill(); g.stroke();
+    const cg2 = g.createLinearGradient(0, -24, 0, 12);
+    cg2.addColorStop(0, '#3b82f6'); cg2.addColorStop(1, '#1e3a8a');
+    g.fillStyle = cg2; g.beginPath(); g.arc(0, 8, 28, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = '#ffd23f'; g.fillRect(-26, 2, 52, 8);
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(-10, -10, 4, 0, Math.PI * 2); g.fill();
   } else if (t.key === 'gun') {
     g.save(); g.rotate(-0.2);
-    g.fillStyle = '#ff5ca8'; g.strokeStyle = '#ffd1e6'; g.lineWidth = 3;
+    const gg = g.createLinearGradient(-40, -20, 32, 16);
+    gg.addColorStop(0, '#ff85c0'); gg.addColorStop(1, '#db2777');
+    g.fillStyle = gg; g.strokeStyle = '#fce7f3'; g.lineWidth = 3;
     g.beginPath(); g.roundRect(-42, -20, 74, 30, 8); g.fill(); g.stroke();
-    g.fillStyle = '#d93884'; g.beginPath(); g.roundRect(-24, 6, 22, 34, 6); g.fill(); g.stroke();
-    g.fillStyle = '#4ade80'; g.fillRect(14, -28, 28, 16);
+    g.fillStyle = '#be185d'; g.beginPath(); g.roundRect(-24, 6, 22, 34, 6); g.fill(); g.stroke();
+    g.fillStyle = '#4ade80'; g.strokeStyle = '#bbf7d0'; g.lineWidth = 2; g.fillRect(14, -30, 30, 18); g.strokeRect(14, -30, 30, 18);
     g.fillStyle = '#fff'; g.font = '900 18px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$$', -6, -4);
     g.restore();
   } else if (t.key === 'galaxy') {
     const gg = g.createRadialGradient(0, 0, 4, 0, 0, 52);
-    gg.addColorStop(0, '#ffffff'); gg.addColorStop(0.25, '#a855f7'); gg.addColorStop(0.6, '#2563eb'); gg.addColorStop(1, 'rgba(15,23,42,0)');
+    gg.addColorStop(0, '#ffffff'); gg.addColorStop(0.25, '#c084fc'); gg.addColorStop(0.6, '#2563eb'); gg.addColorStop(1, 'rgba(15,23,42,0)');
     g.fillStyle = gg; g.beginPath(); g.arc(0, 0, 52, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#93c5fd'; g.lineWidth = 5;
+    g.strokeStyle = '#bae6fd'; g.lineWidth = 5;
     g.beginPath(); g.ellipse(0, 0, 48, 16, -0.45, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = '#fde047'; g.beginPath(); g.arc(-28, -22, 4, 0, Math.PI * 2); g.arc(32, 20, 3.5, 0, Math.PI * 2); g.fill();
-  } else if (t.key === 'lion') {
-    const mg = g.createRadialGradient(0, 0, 14, 0, 0, 48);
-    mg.addColorStop(0, '#d97706'); mg.addColorStop(1, '#78350f');
-    g.fillStyle = mg; g.beginPath();
-    for (let i = 0; i < 16; i++) {
-      const a = i * Math.PI / 8, r = i % 2 === 0 ? 48 : 38;
-      if (i === 0) g.moveTo(Math.cos(a) * r, Math.sin(a) * r); else g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-    }
-    g.closePath(); g.fill();
-    const fg = g.createRadialGradient(-4, -4, 4, 0, 2, 30);
-    fg.addColorStop(0, '#fde68a'); fg.addColorStop(1, '#f59e0b');
-    g.fillStyle = fg; g.beginPath(); g.arc(0, 4, 28, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#451a03'; g.beginPath(); g.arc(-10, -2, 4, 0, Math.PI * 2); g.arc(10, -2, 4, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.moveTo(-6, 8); g.lineTo(6, 8); g.lineTo(0, 15); g.closePath(); g.fill();
-    g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(-16, -26); g.lineTo(-10, -40); g.lineTo(0, -30); g.lineTo(10, -40); g.lineTo(16, -26); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(244,114,182,0.85)'; g.lineWidth = 2.5;
+    g.beginPath(); g.ellipse(0, 0, 40, 12, 0.35, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#fde047'; g.beginPath(); g.arc(-28, -22, 4.5, 0, Math.PI * 2); g.arc(32, 20, 4, 0, Math.PI * 2); g.arc(24, -26, 3, 0, Math.PI * 2); g.fill();
   }
   return cv;
 });
@@ -678,7 +693,7 @@ function updateUnits(dt) {
         b.x += dx * push * (1 - wa); b.y += dy * push * (1 - wa) * 0.4;
       }
     }
-    a.x = clamp(a.x, 40, W - 40);
+    a.x = clamp(a.x, 70, 990);
     a.y = clamp(a.y, HORIZON - 10, WALL_Y + 10);
   }
 
@@ -816,7 +831,7 @@ function updatePassive(dt) {
 // ------------------------------------------------------------
 function addToast(user, team, text, gift, dur = 4) {
   G.toasts.unshift({ user, team, text, gift, life: dur, max: dur, t: 0 });
-  if (G.toasts.length > 6) G.toasts.length = 6;
+  if (G.toasts.length > 3) G.toasts.length = 3;
 }
 function addSplash(title, user, color, sub) {
   G.splashes.push({ title, user, color, sub, life: 2.8, max: 2.8 });
@@ -910,7 +925,7 @@ function handleEvent(evt) {
       const n = Math.max(1, Math.min(evt.count || 1, 200));
       G.likeAcc[team] += n;
       G.totalLikes = Math.max(G.totalLikes + n, Number(evt.total || 0));
-      for (let i = 0; i < Math.min(n, 6); i++) G.hearts.push({ x: rand(940, 1050), y: 1480, vx: rand(-40, 20), vy: rand(-260, -160), life: rand(1.4, 2.2), max: 2, size: rand(26, 40), hue: team === 'def' ? rand(330, 360) : rand(0, 20), wob: rand(0, 6) });
+      for (let i = 0; i < Math.min(n, 6); i++) G.hearts.push({ x: rand(660, 740), y: 1230, vx: rand(-35, 25), vy: rand(-260, -160), life: rand(1.4, 2.2), max: 2, size: rand(26, 40), hue: team === 'def' ? rand(330, 360) : rand(0, 20), wob: rand(0, 6) });
       if (G.hearts.length > 60) G.hearts.splice(0, G.hearts.length - 60);
       while (G.likeAcc[team] >= 30) {
         G.likeAcc[team] -= 30;
@@ -958,29 +973,29 @@ const bgCanvas = makeCanvas(W, H);
   const c = bgCanvas.getContext('2d');
   const R = seeded(7);
   // gökyüzü
-  const sky = c.createLinearGradient(0, 0, 0, HORIZON + 80);
+  const sky = c.createLinearGradient(0, 0, 0, SCR_HORIZON + 60);
   sky.addColorStop(0, '#070a1f'); sky.addColorStop(0.45, '#1b1446'); sky.addColorStop(0.8, '#55245e'); sky.addColorStop(1, '#a8445a');
-  c.fillStyle = sky; c.fillRect(0, 0, W, HORIZON + 100);
+  c.fillStyle = sky; c.fillRect(0, 0, W, SCR_HORIZON + 80);
   // yıldızlar
-  for (let i = 0; i < 260; i++) {
-    const x = R() * W, y = R() * (HORIZON - 40), s = R() * 1.8 + 0.3;
+  for (let i = 0; i < 240; i++) {
+    const x = R() * W, y = R() * (SCR_HORIZON - 30), s = R() * 1.8 + 0.3;
     c.fillStyle = `rgba(255,255,255,${0.3 + R() * 0.7})`; c.beginPath(); c.arc(x, y, s, 0, Math.PI * 2); c.fill();
   }
-  // ay
-  const mx = 830, my = 330;
-  let g = c.createRadialGradient(mx, my, 20, mx, my, 220);
+  // ay (güvenli alanın içinde, rehberin solunda)
+  const mx = 645, my = 295;
+  let g = c.createRadialGradient(mx, my, 18, mx, my, 190);
   g.addColorStop(0, 'rgba(255,240,210,0.55)'); g.addColorStop(1, 'rgba(255,240,210,0)');
-  c.fillStyle = g; c.fillRect(mx - 230, my - 230, 460, 460);
-  g = c.createRadialGradient(mx - 15, my - 15, 5, mx, my, 62);
+  c.fillStyle = g; c.fillRect(mx - 200, my - 200, 400, 400);
+  g = c.createRadialGradient(mx - 12, my - 12, 4, mx, my, 52);
   g.addColorStop(0, '#fffaf0'); g.addColorStop(1, '#f2d9a6');
-  c.fillStyle = g; c.beginPath(); c.arc(mx, my, 60, 0, Math.PI * 2); c.fill();
+  c.fillStyle = g; c.beginPath(); c.arc(mx, my, 50, 0, Math.PI * 2); c.fill();
   c.fillStyle = 'rgba(200,170,120,0.35)';
-  [[-18, -10, 12], [14, 12, 9], [10, -22, 6], [-8, 22, 7]].forEach(([dx, dy, r]) => { c.beginPath(); c.arc(mx + dx, my + dy, r, 0, Math.PI * 2); c.fill(); });
+  [[-14, -8, 10], [12, 10, 8], [8, -18, 5], [-7, 18, 6]].forEach(([dx, dy, r]) => { c.beginPath(); c.arc(mx + dx, my + dy, r, 0, Math.PI * 2); c.fill(); });
   // dağ katmanları
   const layers = [
-    { base: HORIZON - 40, amp: 150, col1: '#2a1f4f', col2: '#3b2560', seed: 3 },
-    { base: HORIZON + 10, amp: 110, col1: '#1d163b', col2: '#2a1d4a', seed: 11 },
-    { base: HORIZON + 50, amp: 70, col1: '#151230', col2: '#1d1838', seed: 19 },
+    { base: SCR_HORIZON - 35, amp: 120, col1: '#2a1f4f', col2: '#3b2560', seed: 3 },
+    { base: SCR_HORIZON + 5, amp: 85, col1: '#1d163b', col2: '#2a1d4a', seed: 11 },
+    { base: SCR_HORIZON + 35, amp: 55, col1: '#151230', col2: '#1d1838', seed: 19 },
   ];
   for (const L of layers) {
     const r = seeded(L.seed);
@@ -991,51 +1006,62 @@ const bgCanvas = makeCanvas(W, H);
       c.lineTo(x, y);
     }
     c.lineTo(W, H); c.closePath();
-    const lg = c.createLinearGradient(0, L.base - L.amp, 0, L.base + 60);
+    const lg = c.createLinearGradient(0, L.base - L.amp, 0, L.base + 50);
     lg.addColorStop(0, L.col2); lg.addColorStop(1, L.col1);
     c.fillStyle = lg; c.fill();
   }
   // savaş alanı zemini
-  const gy = HORIZON + 40;
-  const ground = c.createLinearGradient(0, gy, 0, H);
+  const gy = SCR_HORIZON + 20;
+  const ground = c.createLinearGradient(0, gy, 0, 1480);
   ground.addColorStop(0, '#2b3a2a'); ground.addColorStop(0.35, '#3c5233'); ground.addColorStop(0.75, '#4a6338'); ground.addColorStop(1, '#3a4d2c');
   c.fillStyle = ground;
-  c.beginPath(); c.moveTo(0, gy + 20); c.quadraticCurveTo(W / 2, gy - 25, W, gy + 20); c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.fill();
-  // yol (portal -> kale)
+  c.beginPath(); c.moveTo(0, gy + 18); c.quadraticCurveTo(FIELD_CX, gy - 20, W, gy + 18); c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.fill();
+  // yol (portal -> kale kapısı)
   c.save();
-  const road = c.createLinearGradient(0, gy, 0, WALL_Y + 100);
+  const road = c.createLinearGradient(0, gy, 0, 1215);
   road.addColorStop(0, 'rgba(120,100,75,0.25)'); road.addColorStop(1, 'rgba(150,125,90,0.55)');
   c.fillStyle = road;
-  c.beginPath(); c.moveTo(500, gy); c.lineTo(580, gy); c.lineTo(820, WALL_Y + 120); c.lineTo(260, WALL_Y + 120); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(FIELD_CX - 34, gy); c.lineTo(FIELD_CX + 34, gy); c.lineTo(FIELD_CX + 230, 1225); c.lineTo(FIELD_CX - 230, 1225); c.closePath(); c.fill();
   c.restore();
   // çimen dokusu
-  for (let i = 0; i < 2600; i++) {
-    const y = gy + Math.pow(R(), 0.8) * (H - gy), x = R() * W;
-    const s = depthScale(Math.min(y, WALL_Y));
+  for (let i = 0; i < 2000; i++) {
+    const y = gy + Math.pow(R(), 0.85) * (1260 - gy), x = R() * W;
+    const s = 0.55 + 0.5 * (y - gy) / (1260 - gy);
     c.strokeStyle = `rgba(${R() < 0.5 ? '120,160,80' : '40,70,35'},${0.25 + R() * 0.35})`;
-    c.lineWidth = 1.5 * s; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (R() - 0.5) * 6 * s, y - (5 + R() * 8) * s); c.stroke();
+    c.lineWidth = 1.4 * s; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (R() - 0.5) * 6 * s, y - (4 + R() * 7) * s); c.stroke();
   }
   // taşlar
-  for (let i = 0; i < 40; i++) {
-    const y = gy + 30 + R() * (WALL_Y - gy), x = R() * W, s = depthScale(y) * (6 + R() * 10);
+  for (let i = 0; i < 32; i++) {
+    const y = gy + 25 + R() * (1200 - gy), x = R() * (GUIDE_X - 40), s = (0.55 + 0.45 * (y - gy) / 800) * (5 + R() * 9);
     c.fillStyle = 'rgba(30,35,40,0.35)'; c.beginPath(); c.ellipse(x + 2, y + 2, s * 1.2, s * 0.5, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = `rgb(${110 + R() * 30},${110 + R() * 30},${115 + R() * 30})`; c.beginPath(); c.ellipse(x, y - s * 0.3, s, s * 0.6, 0, 0, Math.PI * 2); c.fill();
   }
-  // ağaçlar (kenarlarda)
+  // ağaçlar (savaş alanının sol ve sağ kenarları)
   const trees = [];
-  for (let i = 0; i < 26; i++) { const side = i % 2 ? 1 : 0; trees.push({ x: side ? W - R() * 150 : R() * 150, y: gy + 20 + R() * (WALL_Y + 200 - gy) }); }
+  for (let i = 0; i < 22; i++) {
+    const side = i % 2 ? 1 : 0;
+    const x = side ? (635 + R() * 115) : (R() * 130);
+    trees.push({ x, y: gy + 20 + R() * (1240 - gy) });
+  }
   trees.sort((a, b) => a.y - b.y);
   for (const t of trees) {
-    const s = depthScale(Math.min(t.y, WALL_Y)) * (0.9 + R() * 0.5);
-    c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(t.x, t.y, 30 * s, 9 * s, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#3d2a1c'; c.fillRect(t.x - 5 * s, t.y - 30 * s, 10 * s, 30 * s);
+    const s = (0.5 + 0.48 * (t.y - gy) / (1240 - gy)) * (0.85 + R() * 0.4);
+    c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(t.x, t.y, 26 * s, 8 * s, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#3d2a1c'; c.fillRect(t.x - 4.5 * s, t.y - 26 * s, 9 * s, 26 * s);
     for (let k = 0; k < 3; k++) {
-      const ty = t.y - 25 * s - k * 28 * s, tw = (44 - k * 10) * s;
+      const ty = t.y - 22 * s - k * 24 * s, tw = (38 - k * 9) * s;
       const tg = c.createLinearGradient(t.x - tw, 0, t.x + tw, 0);
       tg.addColorStop(0, '#1d3a24'); tg.addColorStop(0.6, '#2c5a32'); tg.addColorStop(1, '#173020');
-      c.fillStyle = tg; c.beginPath(); c.moveTo(t.x - tw, ty); c.lineTo(t.x, ty - 55 * s); c.lineTo(t.x + tw, ty); c.closePath(); c.fill();
+      c.fillStyle = tg; c.beginPath(); c.moveTo(t.x - tw, ty); c.lineTo(t.x, ty - 48 * s); c.lineTo(t.x + tw, ty); c.closePath(); c.fill();
     }
   }
+  // alt koyu geçiş (TikTok alt sohbet alanı için temiz zemin)
+  const bot = c.createLinearGradient(0, 1230, 0, 1340);
+  bot.addColorStop(0, 'rgba(12,10,30,0)'); bot.addColorStop(1, 'rgba(10,9,24,0.96)');
+  c.fillStyle = bot; c.fillRect(0, 1230, W, 110);
+  const botSolid = c.createLinearGradient(0, 1340, 0, H);
+  botSolid.addColorStop(0, '#0a0918'); botSolid.addColorStop(1, '#060610');
+  c.fillStyle = botSolid; c.fillRect(0, 1340, W, H - 1340);
 })();
 
 // Kale
@@ -1415,8 +1441,8 @@ function drawUnit(c, u) {
 // ------------------------------------------------------------
 //  Sahne çizimi
 // ------------------------------------------------------------
-const clouds = Array.from({ length: 7 }, (_, i) => ({ x: rand(0, W), y: rand(80, 430), s: rand(0.6, 1.4), v: rand(6, 18) }));
-const twinkles = Array.from({ length: 40 }, () => ({ x: rand(0, W), y: rand(0, HORIZON - 60), p: rand(0, 6), s: rand(1, 2.4) }));
+const clouds = Array.from({ length: 7 }, (_, i) => ({ x: rand(0, W), y: rand(60, SCR_HORIZON - 70), s: rand(0.6, 1.4), v: rand(6, 18) }));
+const twinkles = Array.from({ length: 40 }, () => ({ x: rand(0, W), y: rand(0, SCR_HORIZON - 40), p: rand(0, 6), s: rand(1, 2.4) }));
 
 function drawWorld(c) {
   c.drawImage(bgCanvas, 0, 0);
@@ -1432,11 +1458,10 @@ function drawWorld(c) {
     for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(cl.x + i * 40 * cl.s, cl.y + Math.sin(i * 1.7) * 8 * cl.s, 60 * cl.s, 22 * cl.s, 0, 0, Math.PI * 2); c.fill(); }
     c.restore();
   }
-  drawPortal(c);
   // ufuk sisi
-  const fg = c.createLinearGradient(0, HORIZON - 60, 0, HORIZON + 140);
+  const fg = c.createLinearGradient(0, SCR_HORIZON - 50, 0, SCR_HORIZON + 110);
   fg.addColorStop(0, 'rgba(160,90,140,0)'); fg.addColorStop(0.5, 'rgba(150,90,140,0.22)'); fg.addColorStop(1, 'rgba(150,90,140,0)');
-  c.fillStyle = fg; c.fillRect(0, HORIZON - 60, W, 200);
+  c.fillStyle = fg; c.fillRect(0, SCR_HORIZON - 50, W, 160);
 }
 
 function drawPortal(c) {
@@ -1700,50 +1725,53 @@ function glassPanel(c, x, y, w, h, r, border) {
 }
 
 function drawHUD(c) {
-  // ---- Başlık
+  // ---- Başlık (TikTok üst çubuğu bölgesinde süs başlığı; tüm kritik veriler y>=224 güvenli alanda)
   c.save();
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = `900 70px ${FONT_B}`;
-  const tg = c.createLinearGradient(0, 20, 0, 90);
+  c.font = `900 54px ${FONT_B}`;
+  const tg = c.createLinearGradient(0, 152, 0, 210);
   tg.addColorStop(0, '#fff6c8'); tg.addColorStop(0.5, '#ffd23f'); tg.addColorStop(1, '#e08a00');
-  c.lineWidth = 10; c.strokeStyle = '#2a1405'; c.strokeText('KALE KUŞATMASI', 540, 58);
-  c.fillStyle = tg; c.fillText('KALE KUŞATMASI', 540, 58);
-  c.font = `40px ${EMOJI}`; c.fillText('⚔️', 135, 58); c.fillText('⚔️', 945, 58);
+  c.lineWidth = 8; c.strokeStyle = '#2a1405'; c.strokeText('KALE KUŞATMASI', 540, 184);
+  c.fillStyle = tg; c.fillText('KALE KUŞATMASI', 540, 184);
+  c.font = `32px ${EMOJI}`; c.fillText('⚔️', 225, 184); c.fillText('⚔️', 855, 184);
   c.restore();
 
-  // ---- Bilgi satırı
-  const rowY = 108;
-  glassPanel(c, 30, rowY, 230, 56, 28);
-  glassPanel(c, 400, rowY, 280, 56, 28, G.timeLeft < 30 && G.phase === 'battle' ? '#ff5a5a' : null);
-  glassPanel(c, 820, rowY, 230, 56, 28);
+  // ---- Bilgi satırı (Güvenli alan üst sınırı y=224)
+  const rowY = 224;
+  const curLike = Math.max(G.likeAcc.def, G.likeAcc.atk);
+  const curGoal = Math.max(G.goalAcc.def, G.goalAcc.atk);
+  glassPanel(c, 24, rowY, 250, 46, 23);
+  glassPanel(c, 286, rowY, 220, 46, 23, G.timeLeft < 30 && G.phase === 'battle' ? '#ff5a5a' : null);
+  glassPanel(c, 518, rowY, 274, 46, 23, 'rgba(255,110,160,0.65)');
+  glassPanel(c, 804, rowY, 252, 46, 23);
   c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillStyle = '#ffe28a'; c.font = `900 30px ${FONT}`; c.fillText(`SEVİYE ${G.level}`, 145, rowY + 29);
+  c.fillStyle = '#ffe28a'; c.font = `900 22px ${FONT}`; c.fillText(`SEVİYE ${G.level} • ⚡${curGoal}/25`, 149, rowY + 24);
   const tl = Math.max(0, Math.ceil(G.timeLeft));
   const mm = String(Math.floor(tl / 60)).padStart(2, '0'), ss = String(tl % 60).padStart(2, '0');
   c.fillStyle = G.timeLeft < 30 && G.phase === 'battle' ? (Math.sin(G.time * 8) > 0 ? '#ff6b6b' : '#fff') : '#ffffff';
-  c.font = `900 36px ${FONT}`; c.fillText(`⏳ ${mm}:${ss}`, 540, rowY + 30);
-  c.font = `900 28px ${FONT}`;
-  c.fillStyle = TEAM.def.color; c.fillText(`🛡️${G.wins.def}`, 890, rowY + 29);
-  c.fillStyle = '#fff'; c.fillText('-', 935, rowY + 29);
-  c.fillStyle = TEAM.atk.color; c.fillText(`${G.wins.atk}💀`, 982, rowY + 29);
+  c.font = `900 30px ${FONT}`; c.fillText(`⏳ ${mm}:${ss}`, 396, rowY + 24);
+  c.fillStyle = '#ffb3d1'; c.font = `900 22px ${FONT}`; c.fillText(`❤️ ${fmt(G.totalLikes)} (${curLike}/30)`, 655, rowY + 24);
+  c.font = `900 24px ${FONT}`;
+  c.fillStyle = TEAM.def.color; c.fillText(`🛡️${G.wins.def}`, 885, rowY + 24);
+  c.fillStyle = '#fff'; c.fillText('-', 930, rowY + 24);
+  c.fillStyle = TEAM.atk.color; c.fillText(`${G.wins.atk}💀`, 975, rowY + 24);
   c.restore();
 
-  // ---- Kale can barı
-  const bx = 40, by = 180, bw = 1000, bh = 62;
+  // ---- Kale can barı (y=278..334)
+  const bx = 24, by = 278, bw = 1032, bh = 56;
   const cs = G.castle, pct = clamp(cs.hp / cs.max, 0, 1);
   G.hpVis = G.hpVis == null ? pct : lerp(G.hpVis, pct, 0.06);
   c.save();
-  c.fillStyle = 'rgba(0,0,0,0.65)'; rr(c, bx - 6, by - 6, bw + 12, bh + 12, 22); c.fill();
+  c.fillStyle = 'rgba(0,0,0,0.68)'; rr(c, bx - 5, by - 5, bw + 10, bh + 10, 20); c.fill();
   c.strokeStyle = '#e9c45a'; c.lineWidth = 3; c.stroke();
-  c.fillStyle = '#2a0d14'; rr(c, bx, by, bw, bh, 17); c.fill();
-  // gecikmeli hasar izi
-  if (G.hpVis > pct) { c.fillStyle = '#ffdf7a'; rr(c, bx, by, bw * G.hpVis, bh, 17); c.fill(); }
+  c.fillStyle = '#2a0d14'; rr(c, bx, by, bw, bh, 16); c.fill();
+  if (G.hpVis > pct) { c.fillStyle = '#ffdf7a'; rr(c, bx, by, bw * G.hpVis, bh, 16); c.fill(); }
   const hg = c.createLinearGradient(0, by, 0, by + bh);
   const col = pct > 0.5 ? ['#7dffa8', '#1fbf5a', '#0f7a37'] : pct > 0.25 ? ['#ffe27a', '#f0a81c', '#a86a00'] : ['#ff8a8a', '#e8283c', '#8a0d1c'];
   hg.addColorStop(0, col[0]); hg.addColorStop(0.5, col[1]); hg.addColorStop(1, col[2]);
-  if (pct > 0) { c.fillStyle = hg; rr(c, bx, by, Math.max(34, bw * pct), bh, 17); c.fill(); }
+  if (pct > 0) { c.fillStyle = hg; rr(c, bx, by, Math.max(32, bw * pct), bh, 16); c.fill(); }
   c.fillStyle = 'rgba(255,255,255,0.22)'; rr(c, bx + 8, by + 5, Math.max(0, bw * pct - 16), bh * 0.32, 10); c.fill();
-  if (cs.shieldT > 0 || cs.holyT > 0) { c.strokeStyle = cs.holyT > 0 ? '#ffd86b' : '#7cd4ff'; c.lineWidth = 5; c.shadowColor = c.strokeStyle; c.shadowBlur = 16; rr(c, bx - 2, by - 2, bw + 4, bh + 4, 19); c.stroke(); c.shadowBlur = 0; }
+  if (cs.shieldT > 0 || cs.holyT > 0) { c.strokeStyle = cs.holyT > 0 ? '#ffd86b' : '#7cd4ff'; c.lineWidth = 5; c.shadowColor = c.strokeStyle; c.shadowBlur = 16; rr(c, bx - 2, by - 2, bw + 4, bh + 4, 18); c.stroke(); c.shadowBlur = 0; }
   c.textBaseline = 'middle';
   c.font = `34px ${EMOJI}`; c.textAlign = 'left'; c.fillText('🏰', bx + 14, by + bh / 2 + 2);
   c.font = `900 30px ${FONT}`; c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,0.75)';
@@ -1754,27 +1782,26 @@ function drawHUD(c) {
   c.strokeText(hpText, bx + bw - 18, by + bh / 2 + 1); c.fillText(hpText, bx + bw - 18, by + bh / 2 + 1);
   c.restore();
 
-  // ---- Takım güç barı (halat çekme)
-  const ty = 262, tw = 1000, th = 46, tx = 40;
+  // ---- Takım güç barı (halat çekme, y=342..384)
+  const ty = 342, tw = 1032, th = 42, tx = 24;
   const tot = G.power.def + G.power.atk;
   const ratio = tot > 0 ? G.power.def / tot : 0.5;
   G.tugVis = G.tugVis == null ? ratio : lerp(G.tugVis, ratio, 0.08);
   c.save();
-  c.fillStyle = 'rgba(0,0,0,0.55)'; rr(c, tx - 4, ty - 4, tw + 8, th + 8, 27); c.fill();
-  c.save(); rr(c, tx, ty, tw, th, 23); c.clip();
+  c.fillStyle = 'rgba(0,0,0,0.58)'; rr(c, tx - 4, ty - 4, tw + 8, th + 8, 25); c.fill();
+  c.save(); rr(c, tx, ty, tw, th, 21); c.clip();
   let g = c.createLinearGradient(tx, 0, tx + tw * G.tugVis, 0); g.addColorStop(0, TEAM.def.color2); g.addColorStop(1, TEAM.def.color);
   c.fillStyle = g; c.fillRect(tx, ty, tw * G.tugVis, th);
   g = c.createLinearGradient(tx + tw * G.tugVis, 0, tx + tw, 0); g.addColorStop(0, TEAM.atk.color); g.addColorStop(1, TEAM.atk.color2);
   c.fillStyle = g; c.fillRect(tx + tw * G.tugVis, ty, tw * (1 - G.tugVis), th);
   c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(tx, ty + 3, tw, th * 0.35);
   c.restore();
-  // ayraç
   const mx = tx + tw * G.tugVis;
   c.save(); c.translate(mx, ty + th / 2);
-  c.fillStyle = '#fff'; c.shadowColor = '#fff'; c.shadowBlur = 18; c.beginPath(); c.arc(0, 0, 18, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
-  c.font = `22px ${EMOJI}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('⚔️', 0, 1);
+  c.fillStyle = '#fff'; c.shadowColor = '#fff'; c.shadowBlur = 16; c.beginPath(); c.arc(0, 0, 16, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
+  c.font = `20px ${EMOJI}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('⚔️', 0, 1);
   c.restore();
-  c.font = `900 22px ${FONT}`; c.textBaseline = 'middle'; c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,0.6)';
+  c.font = `900 22px ${FONT}`; c.textBaseline = 'middle'; c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,0.65)';
   c.textAlign = 'left'; let txt = `🛡️ KORU (${G.members.def}) ${fmt(G.power.def)}💎`;
   c.strokeText(txt, tx + 16, ty + th / 2 + 1); c.fillStyle = '#fff'; c.fillText(txt, tx + 16, ty + th / 2 + 1);
   c.textAlign = 'right'; txt = `${fmt(G.power.atk)}💎 (${G.members.atk}) YIK 💀`;
@@ -1783,137 +1810,108 @@ function drawHUD(c) {
 
   drawBottomPanel(c);
   if (settings.showRightGuide) drawRightGuide(c);
-  // Kombo barı & Boss can barı
+  // Dinamik Kombo / Boss / Şampiyon çubuğu (y=390..422, savaş alanı üzerinde)
+  const barX = FIELD_CX;
   if (G.combo.timer > 0 && G.combo.count >= 2) {
     const pct = clamp(G.combo.timer / G.combo.maxT, 0, 1);
     const mult = G.combo.count >= 20 ? '3x GÜÇ!' : G.combo.count >= 8 ? '2x GÜÇ!' : 'KOMBO!';
     c.save();
-    c.fillStyle = 'rgba(15,10,30,0.88)'; rr(c, 330, 314, 420, 36, 18); c.fill();
-    c.fillStyle = G.combo.count >= 8 ? '#ff9f1c' : '#ffd23f'; rr(c, 334, 318, Math.max(24, 412 * pct), 28, 14); c.fill();
-    c.font = `900 18px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = 'rgba(15,10,30,0.9)'; rr(c, barX - 210, 390, 420, 32, 16); c.fill();
+    c.fillStyle = G.combo.count >= 8 ? '#ff9f1c' : '#ffd23f'; rr(c, barX - 206, 393, Math.max(24, 412 * pct), 26, 13); c.fill();
+    c.font = `900 17px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.lineWidth = 4; c.strokeStyle = '#000';
     const ct = `🔥 ${G.combo.count}x HEDİYE KOMBO • ${mult}`;
-    c.strokeText(ct, 540, 333); c.fillStyle = '#fff'; c.fillText(ct, 540, 333);
+    c.strokeText(ct, barX, 407); c.fillStyle = '#fff'; c.fillText(ct, barX, 407);
     c.restore();
-  }
-  const activeBoss = G.units.find((u) => !u.dead && u.kind === 'boss');
-  if (activeBoss) {
-    const bp = clamp(activeBoss.hp / activeBoss.maxHp, 0, 1);
-    c.save();
-    c.fillStyle = 'rgba(20,0,10,0.88)'; rr(c, 260, 356, 560, 34, 17); c.fill();
-    c.fillStyle = '#e11d48'; rr(c, 264, 360, Math.max(20, 552 * bp), 26, 13); c.fill();
-    c.strokeStyle = '#fda4af'; c.lineWidth = 2; rr(c, 260, 356, 560, 34, 17); c.stroke();
-    c.font = `900 17px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillStyle = '#fff'; c.fillText(`👹 İBLİS LORDU: ${fmt(activeBoss.hp)} / ${fmt(activeBoss.maxHp)}`, 540, 374);
-    c.restore();
-  } else if (G.lastChamp && G.lastChamp.user) {
-    c.save();
-    c.font = `800 18px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-    const txt = `👑 SON TURUN ŞAMPİYONU: ${fitText(c, G.lastChamp.user.nickname, 260)}`;
-    const w = Math.min(460, c.measureText(txt).width + 40);
-    c.fillStyle = 'rgba(20,16,42,0.85)'; rr(c, 540 - w / 2, 356, w, 30, 15); c.fill();
-    c.strokeStyle = '#ffd23f'; c.lineWidth = 1.8; c.stroke();
-    c.fillStyle = '#ffe28a'; c.fillText(txt, 540, 372);
-    c.restore();
+  } else {
+    const activeBoss = G.units.find((u) => !u.dead && u.kind === 'boss');
+    if (activeBoss) {
+      const bp = clamp(activeBoss.hp / activeBoss.maxHp, 0, 1);
+      c.save();
+      c.fillStyle = 'rgba(20,0,10,0.9)'; rr(c, barX - 230, 390, 460, 32, 16); c.fill();
+      c.fillStyle = '#e11d48'; rr(c, barX - 226, 393, Math.max(20, 452 * bp), 26, 13); c.fill();
+      c.strokeStyle = '#fda4af'; c.lineWidth = 2; rr(c, barX - 230, 390, 460, 32, 16); c.stroke();
+      c.font = `900 17px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = '#fff'; c.fillText(`👹 İBLİS LORDU: ${fmt(activeBoss.hp)} / ${fmt(activeBoss.maxHp)}`, barX, 407);
+      c.restore();
+    } else if (G.lastChamp && G.lastChamp.user) {
+      c.save();
+      c.font = `800 18px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      const ctxt = `👑 SON TURUN ŞAMPİYONU: ${fitText(c, G.lastChamp.user.nickname, 260)}`;
+      const w = Math.min(460, c.measureText(ctxt).width + 38);
+      c.fillStyle = 'rgba(20,16,42,0.88)'; rr(c, barX - w / 2, 391, w, 30, 15); c.fill();
+      c.strokeStyle = '#ffd23f'; c.lineWidth = 1.8; c.stroke();
+      c.fillStyle = '#ffe28a'; c.fillText(ctxt, barX, 407);
+      c.restore();
+    }
   }
   drawToasts(c);
   drawBanner(c);
 }
 
 function drawRightGuide(c) {
-  const gx = 824, gy = 326, gw = 246, rowH = 128, gap = 9;
+  const gx = GUIDE_X, gy = 428, gw = GUIDE_W, rowH = 122, gap = 8;
   c.save();
-  // Üst etiket
-  c.fillStyle = 'rgba(12,10,30,0.92)'; rr(c, gx, gy, gw, 38, 12); c.fill();
-  c.strokeStyle = 'rgba(233,196,90,0.85)'; c.lineWidth = 2.5; c.stroke();
-  c.font = `900 20px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillStyle = '#ffe28a'; c.fillText('🎁 HEDİYE REHBERİ', gx + gw / 2, gy + 20);
+  // Üst etiket (y=428..466)
+  c.fillStyle = 'rgba(12,10,32,0.94)'; rr(c, gx, gy, gw, 38, 12); c.fill();
+  c.strokeStyle = 'rgba(233,196,90,0.88)'; c.lineWidth = 2.5; c.stroke();
+  c.font = `900 22px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = '#ffe28a'; c.fillText('🎁 HEDİYELER', gx + gw / 2, gy + 20);
 
+  // 6 büyük, tek yerde, güvenli alan içi hediye kartı (y=474..1246)
   const startY = gy + 46;
   for (let i = 0; i < TIERS.length; i++) {
     const t = TIERS[i];
     const y = startY + i * (rowH + gap);
     const hot = G.tierPulse && G.tierPulse[i] > 0 ? G.tierPulse[i] : 0;
     const g = c.createLinearGradient(gx, y, gx, y + rowH);
-    g.addColorStop(0, i >= 4 ? 'rgba(70,45,14,0.92)' : 'rgba(18,18,46,0.90)');
-    g.addColorStop(1, 'rgba(8,8,24,0.95)');
-    c.fillStyle = g; rr(c, gx, y, gw, rowH, 14); c.fill();
-    c.lineWidth = 2.5 + hot * 3;
-    c.strokeStyle = hot > 0 ? `rgba(255,225,110,${0.7 + hot * 0.3})` : 'rgba(140,150,230,0.55)';
-    if (hot > 0) { c.shadowColor = '#ffd23f'; c.shadowBlur = 18 * hot; }
+    g.addColorStop(0, i >= 4 ? 'rgba(72,46,14,0.94)' : 'rgba(18,18,48,0.92)');
+    g.addColorStop(1, 'rgba(8,8,24,0.96)');
+    c.fillStyle = g; rr(c, gx, y, gw, rowH, 15); c.fill();
+    c.lineWidth = 2.5 + hot * 3.5;
+    c.strokeStyle = hot > 0 ? `rgba(255,225,110,${0.72 + hot * 0.28})` : (i >= 4 ? 'rgba(255,210,80,0.7)' : 'rgba(140,150,230,0.55)');
+    if (hot > 0) { c.shadowColor = '#ffd23f'; c.shadowBlur = 20 * hot; }
     c.stroke(); c.shadowBlur = 0;
 
-    // Gerçek vektörel HD hediye ikonu
-    drawTierIcon(c, i, gx + 8, y + 6, 62);
-    // Hediye adı ve jeton
+    // 62x62 HD hediye ikonu + isim ve jeton
+    drawTierIcon(c, i, gx + 10, y + 4, 62);
     c.textAlign = 'left';
-    c.font = `900 20px ${FONT}`; c.fillStyle = '#fff'; c.fillText(fitText(c, t.name, gw - 82), gx + 74, y + 26);
-    c.font = `800 18px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText(`${t.label} 💎`, gx + 74, y + 50);
+    c.font = `900 21px ${FONT}`; c.fillStyle = '#fff'; c.fillText(fitText(c, t.name, gw - 88), gx + 78, y + 23);
+    c.font = `900 20px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText(`${t.label} 💎`, gx + 78, y + 48);
 
-    // Koru / Yık satırları
+    // Geniş, mobilden bile rahat okunan KORU / YIK satırları
     c.font = `800 18px ${FONT}`;
-    c.fillStyle = 'rgba(63,169,255,0.26)'; rr(c, gx + 8, y + 71, gw - 16, 25, 7); c.fill();
-    c.fillStyle = '#b4e0ff'; c.fillText(fitText(c, '🛡 ' + t.def, gw - 22), gx + 14, y + 84);
-    c.fillStyle = 'rgba(255,74,90,0.26)'; rr(c, gx + 8, y + 99, gw - 16, 25, 7); c.fill();
-    c.fillStyle = '#ffb5bd'; c.fillText(fitText(c, '💀 ' + t.atk, gw - 22), gx + 14, y + 112);
+    c.fillStyle = 'rgba(63,169,255,0.28)'; rr(c, gx + 8, y + 67, gw - 16, 24, 7); c.fill();
+    c.fillStyle = '#bce3ff'; c.fillText(fitText(c, '🛡 ' + t.def, gw - 26), gx + 15, y + 80);
+    c.fillStyle = 'rgba(255,74,90,0.28)'; rr(c, gx + 8, y + 94, gw - 16, 24, 7); c.fill();
+    c.fillStyle = '#ffbac2'; c.fillText(fitText(c, '💀 ' + t.atk, gw - 26), gx + 15, y + 107);
   }
   c.restore();
 }
 
 function drawBottomPanel(c) {
-  const py = 1485;
   c.save();
-  const g = c.createLinearGradient(0, py, 0, H);
-  g.addColorStop(0, 'rgba(12,10,30,0.94)'); g.addColorStop(1, 'rgba(6,6,16,0.98)');
-  c.fillStyle = g; c.fillRect(0, py, W, H - py);
-  const lg = c.createLinearGradient(0, 0, W, 0);
-  lg.addColorStop(0, 'rgba(233,196,90,0)'); lg.addColorStop(0.5, 'rgba(233,196,90,1)'); lg.addColorStop(1, 'rgba(233,196,90,0)');
-  c.fillStyle = lg; c.fillRect(0, py, W, 4);
-
-  // komut satırı
+  // Yorum CTA barı (y=1256..1310, TikTok alt sohbet kutusunun hemen üstünde)
+  const ctaY = 1256;
+  glassPanel(c, 24, ctaY, 1032, 54, 16, 'rgba(233,196,90,0.75)');
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = `900 33px ${FONT}`;
-  const blink = 0.78 + 0.22 * Math.sin(G.time * 4);
+  c.font = `900 32px ${FONT}`;
+  const blink = 0.8 + 0.2 * Math.sin(G.time * 4);
   c.globalAlpha = blink;
-  c.fillStyle = '#fff';
-  c.fillText('💬 YORUMA YAZ:', 215, py + 38);
-  c.fillStyle = TEAM.def.color; c.fillText('1 = KORU 🛡️', 515, py + 38);
-  c.fillStyle = TEAM.atk.color; c.fillText('2 = YIK 💀', 810, py + 38);
+  c.fillStyle = '#fff'; c.fillText('💬 YORUMA YAZ:', 205, ctaY + 28);
+  c.fillStyle = TEAM.def.color; c.fillText('1 = KORU 🛡️', 530, ctaY + 28);
+  c.fillStyle = '#ffffff66'; c.fillText('|', 700, ctaY + 28);
+  c.fillStyle = TEAM.atk.color; c.fillText('2 = YIK 💀', 875, ctaY + 28);
   c.globalAlpha = 1;
-  c.font = `700 21px ${FONT}`; c.fillStyle = '#d4cef0';
-  const curLike = Math.max(G.likeAcc.def, G.likeAcc.atk);
-  const curGoal = Math.max(G.goalAcc.def, G.goalAcc.atk);
-  c.fillText(`❤️ Beğeni: ${fmt(G.totalLikes)} (${curLike}/30)  •  ⚡ Süper Dalga: ${curGoal}/25 🎁`, 540, py + 76);
 
-  // kademe kartları
-  const cy = py + 98, cw = 166, ch = 206, gap = 7.2;
-  for (let i = 0; i < TIERS.length; i++) {
-    const t = TIERS[i];
-    const x = 14 + i * (cw + gap);
-    const hot = G.tierPulse && G.tierPulse[i] > 0 ? G.tierPulse[i] : 0;
-    c.save();
-    const cg = c.createLinearGradient(0, cy, 0, cy + ch);
-    cg.addColorStop(0, i >= 3 ? 'rgba(90,60,10,0.92)' : 'rgba(40,36,80,0.92)'); cg.addColorStop(1, 'rgba(15,14,35,0.96)');
-    c.fillStyle = cg; rr(c, x, cy, cw, ch, 16); c.fill();
-    c.lineWidth = 2.5 + hot * 4; c.strokeStyle = hot > 0 ? `rgba(255,230,120,${0.65 + hot * 0.35})` : (i >= 3 ? 'rgba(255,210,80,0.75)' : 'rgba(150,140,220,0.55)');
-    if (hot > 0) { c.shadowColor = '#ffd23f'; c.shadowBlur = 20 * hot; }
-    c.stroke(); c.shadowBlur = 0;
-    c.textAlign = 'center'; c.textBaseline = 'middle';
-    drawTierIcon(c, i, x + cw / 2 - 33, cy + 7, 66);
-    c.font = `900 25px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText(t.label, x + cw / 2, cy + 86);
-    c.font = `700 16px ${FONT}`; c.fillStyle = '#bab4da'; c.fillText('jeton', x + cw / 2, cy + 108);
-    c.font = `800 20px ${FONT}`;
-    c.fillStyle = 'rgba(63,169,255,0.22)'; rr(c, x + 7, cy + 123, cw - 14, 35, 9); c.fill();
-    c.fillStyle = '#aee0ff'; c.fillText(fitText(c, '🛡 ' + t.def, cw - 18), x + cw / 2, cy + 141);
-    c.fillStyle = 'rgba(255,74,90,0.22)'; rr(c, x + 7, cy + 163, cw - 14, 35, 9); c.fill();
-    c.fillStyle = '#ffb3bb'; c.fillText(fitText(c, '💀 ' + t.atk, cw - 18), x + cw / 2, cy + 181);
-    c.restore();
-  }
+  // Liderlik tabloları (y=1320..1475, tekrar eden küçük hediye kartları yok)
+  const ly = 1320;
+  drawLeaderboard(c, 24, ly, 508, 155, 'def');
+  drawLeaderboard(c, 548, ly, 508, 155, 'atk');
 
-  // liderlik tabloları
-  const ly = cy + ch + 12;
-  drawLeaderboard(c, 14, ly, 518, H - ly - 10, 'def');
-  drawLeaderboard(c, 548, ly, 518, H - ly - 10, 'atk');
+  // Alt sessiz not (y=1504, TikTok yorum alanı temiz bırakılır)
+  c.font = `700 20px ${FONT}`; c.fillStyle = 'rgba(212,206,240,0.55)';
+  c.fillText('🎯 Ekrana tıkla = Ok at  •  Takımsız hediyeler = KORU', 540, 1504);
   c.restore();
 }
 
@@ -1929,8 +1927,8 @@ function drawLeaderboard(c, x, y, w, h, team) {
   c.fillStyle = g; rr(c, x, y, w, h, 14); c.fill();
   c.strokeStyle = T.color; c.lineWidth = 2; c.stroke();
   c.textBaseline = 'middle'; c.textAlign = 'left';
-  c.font = `900 22px ${FONT}`; c.fillStyle = T.color;
-  c.fillText(`${T.icon} EN İYİ ${T.name}`, x + 14, y + 20);
+  c.font = `900 21px ${FONT}`; c.fillStyle = T.color;
+  c.fillText(fitText(c, `${T.icon} EN İYİ ${T.name}`, w - 26), x + 14, y + 20);
   const list = topOf(team, 3);
   const rowH = (h - 40) / 3;
   const medals = ['🥇', '🥈', '🥉'];
@@ -1939,61 +1937,64 @@ function drawLeaderboard(c, x, y, w, h, team) {
     c.font = `24px ${EMOJI}`; c.fillText(medals[i], x + 10, ry);
     if (list[i]) {
       drawAvatar(c, list[i].user, x + 64, ry, 16, T.color);
-      c.font = `800 21px ${FONT}`; c.fillStyle = '#fff';
-      c.fillText(fitText(c, list[i].user.nickname, w - 210), x + 90, ry + 1);
+      c.font = `800 20px ${FONT}`; c.fillStyle = '#fff';
+      c.fillText(fitText(c, list[i].user.nickname, Math.max(90, w - 175)), x + 88, ry + 1);
       c.textAlign = 'right'; c.fillStyle = '#ffe28a'; c.fillText(`${fmt(list[i].pts)} 💎`, x + w - 14, ry + 1); c.textAlign = 'left';
     } else {
-      c.font = `italic 600 19px ${FONT}`; c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillText('Burası senin olabilir!', x + 50, ry + 1);
+      c.font = `italic 600 18px ${FONT}`; c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillText(fitText(c, 'Burası senin olabilir!', w - 65), x + 50, ry + 1);
     }
   }
   c.restore();
 }
 
 function drawToasts(c) {
-  let y = 340;
+  let y = 434;
   for (let i = 0; i < G.toasts.length; i++) {
     const t = G.toasts[i];
     const T = TEAM[t.team];
     const inT = Math.min(1, t.t / 0.25), outT = Math.min(1, t.life / 0.4);
-    const slide = (1 - easeOutBack(inT)) * -560;
+    const slide = (1 - easeOutBack(inT)) * -480;
     c.save();
     c.globalAlpha = outT;
-    c.font = `800 22px ${FONT}`;
-    const nameW = Math.min(300, c.measureText(t.user.nickname).width);
-    c.font = `700 21px ${FONT}`;
-    const text = fitText(c, t.text, 520);
-    const w = Math.max(nameW, c.measureText(text).width) + 120, h = 70, x = 20 + slide;
+    c.font = `800 20px ${FONT}`;
+    const nameW = Math.min(220, c.measureText(t.user.nickname).width);
+    c.font = `700 19px ${FONT}`;
+    const text = fitText(c, t.text, 310);
+    const w = Math.min(435, Math.max(nameW, c.measureText(text).width) + 106), h = 60, x = 16 + slide;
     const g = c.createLinearGradient(x, 0, x + w, 0);
-    g.addColorStop(0, team2rgba(t.team, 0.92)); g.addColorStop(1, 'rgba(12,12,30,0.75)');
-    c.fillStyle = g; rr(c, x, y, w, h, 35); c.fill();
+    g.addColorStop(0, team2rgba(t.team, 0.92)); g.addColorStop(1, 'rgba(12,12,30,0.78)');
+    c.fillStyle = g; rr(c, x, y, w, h, 30); c.fill();
     c.strokeStyle = T.color; c.lineWidth = 2; c.stroke();
-    drawAvatar(c, t.user, x + 35, y + 35, 26, '#fff');
+    drawAvatar(c, t.user, x + 30, y + 30, 22, '#fff');
     const gi = t.gift && giftImage(t.gift.image);
     c.textAlign = 'left'; c.textBaseline = 'middle';
-    c.font = `800 22px ${FONT}`; c.fillStyle = '#fff';
-    c.fillText(fitText(c, t.user.nickname, 300), x + 72, y + 22);
-    c.font = `700 21px ${FONT}`; c.fillStyle = '#ffe9a8'; c.fillText(text, x + 72, y + 49);
-    if (gi) c.drawImage(gi, x + w - 4, y + 3, 64, 64);
+    c.font = `800 20px ${FONT}`; c.fillStyle = '#fff';
+    c.fillText(fitText(c, t.user.nickname, 220), x + 62, y + 19);
+    c.font = `700 19px ${FONT}`; c.fillStyle = '#ffe9a8'; c.fillText(text, x + 62, y + 42);
+    if (gi) c.drawImage(gi, x + w - 4, y + 4, 52, 52);
     c.restore();
-    y += h + 10;
+    y += h + 8;
   }
 }
 function team2rgba(team, a) { return team === 'def' ? `rgba(26,95,214,${a})` : `rgba(179,18,42,${a})`; }
 
 function drawBanner(c) {
+  if (G.splashes.length > 0) return;
   let text = null, color = null;
   const pct = G.castle.hp / G.castle.max;
   if (banner && banner.life > 0) { text = banner.text; color = banner.color; }
   else if (G.phase === 'battle' && G.timeLeft <= 30) { text = '🔥 SON 30 SANİYE: TÜM HEDİYELER 2x GÜÇLÜ! 🔥'; color = '#ffd23f'; }
   else if (G.phase === 'battle' && pct < 0.3) { text = '⚠️ KALE TEHLİKEDE! Hediye at, kaleyi kurtar! ⚠️'; color = '#ff4757'; }
   if (!text) return;
+  const cx = settings.showRightGuide ? FIELD_CX : 540;
+  const maxW = settings.showRightGuide ? 700 : 1000;
   const a = banner && banner.life > 0 ? Math.min(1, banner.life * 2, (banner.max - banner.life) * 4) : 0.75 + 0.25 * Math.sin(G.time * 6);
   c.save(); c.globalAlpha = a;
-  c.font = `900 32px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  const w = Math.min(1040, c.measureText(text).width + 60);
-  c.fillStyle = 'rgba(0,0,0,0.65)'; rr(c, 540 - w / 2, 860 - 30, w, 60, 30); c.fill();
+  c.font = `900 26px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const w = Math.min(maxW, c.measureText(text).width + 50);
+  c.fillStyle = 'rgba(0,0,0,0.68)'; rr(c, cx - w / 2, 745 - 26, w, 52, 26); c.fill();
   c.strokeStyle = color; c.lineWidth = 3; c.stroke();
-  c.fillStyle = color; c.fillText(fitText(c, text, 1000), 540, 861);
+  c.fillStyle = color; c.fillText(fitText(c, text, maxW - 36), cx, 746);
   c.restore();
 }
 
@@ -2005,65 +2006,84 @@ function drawSplashes(c, dt) {
   const s = G.splashes[0];
   if (!s) return;
   const t = 1 - s.life / s.max;
-  const sc = t < 0.12 ? easeOutBack(t / 0.12) : 1;
+  const sc = (t < 0.12 ? easeOutBack(t / 0.12) : 1) * (settings.showRightGuide ? 0.78 : 1);
   const a = Math.min(1, s.life / 0.4);
+  const cx = settings.showRightGuide ? FIELD_CX : 540;
   c.save(); c.globalAlpha = a;
-  c.translate(540, 700); c.scale(sc, sc);
-  const g = c.createRadialGradient(0, 0, 10, 0, 0, 480);
-  g.addColorStop(0, 'rgba(0,0,0,0.6)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-  c.fillStyle = g; c.fillRect(-540, -260, 1080, 520);
-  if (s.user) drawAvatar(c, s.user, 0, -100, 62, s.color);
+  c.translate(cx, 690); c.scale(sc, sc);
+  const g = c.createRadialGradient(0, 0, 10, 0, 0, 440);
+  g.addColorStop(0, 'rgba(0,0,0,0.62)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g; c.fillRect(-480, -240, 960, 480);
+  if (s.user) drawAvatar(c, s.user, 0, -95, 58, s.color);
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = `900 72px ${FONT_B}`;
-  c.lineWidth = 12; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.strokeText(s.title, 0, 20);
-  c.fillStyle = s.color; c.shadowColor = s.color; c.shadowBlur = 30; c.fillText(s.title, 0, 20); c.shadowBlur = 0;
-  c.font = `800 34px ${FONT}`; c.lineWidth = 7; c.strokeText(s.sub || '', 0, 92); c.fillStyle = '#fff'; c.fillText(s.sub || '', 0, 92);
+  c.font = `900 66px ${FONT_B}`;
+  c.lineWidth = 11; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.strokeText(s.title, 0, 18);
+  c.fillStyle = s.color; c.shadowColor = s.color; c.shadowBlur = 28; c.fillText(s.title, 0, 18); c.shadowBlur = 0;
+  c.font = `800 32px ${FONT}`; c.lineWidth = 7; c.strokeText(s.sub || '', 0, 88); c.fillStyle = '#fff'; c.fillText(s.sub || '', 0, 88);
   c.restore();
 }
 
 function drawPhaseOverlay(c) {
+  const cx = settings.showRightGuide ? FIELD_CX : 540;
   if (G.phase === 'intro') {
     const n = Math.max(1, 3 - Math.floor(G.phaseT));
     const t = G.phaseT % 1;
     c.save();
-    c.fillStyle = 'rgba(0,0,10,0.35)'; c.fillRect(0, 330, W, 1170);
+    c.fillStyle = 'rgba(0,0,10,0.34)'; c.fillRect(0, 420, W, 830);
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = `900 56px ${FONT_B}`; c.lineWidth = 10; c.strokeStyle = '#000';
+    c.font = `900 50px ${FONT_B}`; c.lineWidth = 9; c.strokeStyle = '#000';
     const title = `${G.round}. TUR`;
-    c.strokeText(title, 540, 640); c.fillStyle = '#ffe28a'; c.fillText(title, 540, 640);
-    c.font = `900 ${Math.round(220 * (1.3 - t * 0.3))}px ${FONT_B}`; c.globalAlpha = 1 - t * 0.6;
-    c.strokeText(String(n), 540, 820); c.fillStyle = '#fff'; c.fillText(String(n), 540, 820);
+    c.strokeText(title, cx, 610); c.fillStyle = '#ffe28a'; c.fillText(title, cx, 610);
+    c.font = `900 ${Math.round(190 * (1.3 - t * 0.3))}px ${FONT_B}`; c.globalAlpha = 1 - t * 0.6;
+    c.strokeText(String(n), cx, 770); c.fillStyle = '#fff'; c.fillText(String(n), cx, 770);
     c.globalAlpha = 1;
-    c.font = `800 36px ${FONT}`; c.lineWidth = 7;
+    c.font = `800 30px ${FONT}`; c.lineWidth = 6;
     const sub = `Kaleyi ${Math.floor(settings.roundSeconds / 60)} dk koruyun ya da yıkın!`;
-    c.strokeText(sub, 540, 990); c.fillStyle = '#fff'; c.fillText(sub, 540, 990);
+    c.strokeText(sub, cx, 930); c.fillStyle = '#fff'; c.fillText(sub, cx, 930);
     c.restore();
   } else if (G.phase === 'end') {
     const win = G.lastWinner === 'def';
     const T = TEAM[G.lastWinner];
     const t = Math.min(1, G.phaseT / 0.5);
     c.save();
-    c.fillStyle = `rgba(0,0,10,${0.6 * t})`; c.fillRect(0, 0, W, 1505);
-    c.translate(540, 760); c.scale(easeOutBack(t), easeOutBack(t));
+    c.fillStyle = `rgba(0,0,10,${0.62 * t})`; c.fillRect(0, 0, W, 1254);
+    c.translate(540, 800); c.scale(easeOutBack(t), easeOutBack(t));
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = `120px ${EMOJI}`; c.fillText(win ? '🏰' : '💥', 0, -300);
-    c.font = `900 84px ${FONT_B}`; c.lineWidth = 12; c.strokeStyle = '#000';
+    c.font = `104px ${EMOJI}`; c.fillText(win ? '🏰' : '💥', 0, -255);
+    c.font = `900 76px ${FONT_B}`; c.lineWidth = 11; c.strokeStyle = '#000';
     const title = win ? 'KALE AYAKTA!' : 'KALE DÜŞTÜ!';
-    c.strokeText(title, 0, -170); c.fillStyle = win ? '#7dffa8' : '#ff5a6a'; c.shadowColor = c.fillStyle; c.shadowBlur = 30; c.fillText(title, 0, -170); c.shadowBlur = 0;
-    c.font = `900 46px ${FONT}`; c.lineWidth = 8;
+    c.strokeText(title, 0, -145); c.fillStyle = win ? '#7dffa8' : '#ff5a6a'; c.shadowColor = c.fillStyle; c.shadowBlur = 28; c.fillText(title, 0, -145); c.shadowBlur = 0;
+    c.font = `900 42px ${FONT}`; c.lineWidth = 8;
     const sub = `${T.icon} ${T.name} KAZANDI! ${T.icon}`;
-    c.strokeText(sub, 0, -85); c.fillStyle = T.color; c.fillText(sub, 0, -85);
+    c.strokeText(sub, 0, -70); c.fillStyle = T.color; c.fillText(sub, 0, -70);
     if (G.mvp && G.mvp.user) {
-      glassPanel(c, -300, -20, 600, 230, 30, T.color);
-      c.font = `900 34px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText('⭐ TURUN YILDIZI ⭐', 0, 20);
-      drawAvatar(c, G.mvp.user, 0, 100, 52, '#ffd23f');
-      c.font = `800 34px ${FONT}`; c.fillStyle = '#fff'; c.fillText(fitText(c, G.mvp.user.nickname, 520), 0, 182);
+      glassPanel(c, -290, -15, 580, 215, 28, T.color);
+      c.font = `900 30px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText('⭐ TURUN YILDIZI ⭐', 0, 22);
+      drawAvatar(c, G.mvp.user, 0, 96, 48, '#ffd23f');
+      c.font = `800 32px ${FONT}`; c.fillStyle = '#fff'; c.fillText(fitText(c, G.mvp.user.nickname, 500), 0, 170);
     }
-    c.font = `800 32px ${FONT}`; c.lineWidth = 6; c.strokeStyle = '#000';
+    c.font = `800 30px ${FONT}`; c.lineWidth = 6; c.strokeStyle = '#000';
     const nx = `Sonraki tur ${Math.max(0, Math.ceil(9 - G.phaseT))} sn içinde • Seviye ${G.level}`;
-    c.strokeText(nx, 0, 280); c.fillStyle = '#fff'; c.fillText(nx, 0, 280);
+    c.strokeText(nx, 0, 260); c.fillStyle = '#fff'; c.fillText(nx, 0, 260);
     c.restore();
   }
+}
+
+function drawSafeZoneGuide(c) {
+  c.save();
+  c.fillStyle = 'rgba(255,40,60,0.22)';
+  c.fillRect(0, 0, W, 220);
+  c.fillRect(0, 1255, W, H - 1255);
+  c.font = `900 26px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = '#ff9aa8';
+  c.fillText('⚠️ TikTok Üst Bar Alanı (Mobilde Kapanır)', 540, 110);
+  c.fillText('⚠️ TikTok Yorumlar & Hediye Alanı (Mobilde Kapanır)', 540, 1580);
+  c.strokeStyle = '#4ade80'; c.lineWidth = 4; c.setLineDash([16, 10]);
+  c.strokeRect(4, 220, W - 8, 1035);
+  c.setLineDash([]);
+  c.fillStyle = 'rgba(74,222,128,0.9)'; c.font = `900 20px ${FONT}`;
+  c.fillText('✅ GÜVENLİ YAYIN ALANI (1080×1920)', 230, 206);
+  c.restore();
 }
 
 function drawVignette(c) {
@@ -2084,8 +2104,8 @@ function drawVignette(c) {
 
 function drawConnBadge(c) {
   if (!socketOk) {
-    c.save(); c.font = `700 20px ${FONT}`; c.textAlign = 'center'; c.fillStyle = 'rgba(0,0,0,0.6)'; rr(c, 340, 312, 400, 30, 15); c.fill();
-    c.fillStyle = '#ff9a9a'; c.textBaseline = 'middle'; c.fillText('Sunucuya bağlanılıyor...', 540, 327); c.restore();
+    c.save(); c.font = `700 20px ${FONT}`; c.textAlign = 'center'; c.fillStyle = 'rgba(0,0,0,0.7)'; rr(c, FIELD_CX - 180, 392, 360, 30, 15); c.fill();
+    c.fillStyle = '#ff9a9a'; c.textBaseline = 'middle'; c.fillText('Sunucuya bağlanılıyor...', FIELD_CX, 407); c.restore();
   }
 }
 
@@ -2136,8 +2156,8 @@ function update(dt) {
 function drawOuterBackdrop(c) {
   // Tüm ekranı (9:18 mobil veya 16:9 PC) siyah boşluksuz dolduran kesintisiz arka plan
   c.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
-  const hy = stageY + (HORIZON + 60) * stageScale;
-  const py = stageY + 1485 * stageScale;
+  const hy = stageY + (SCR_HORIZON + 20) * stageScale;
+  const py = stageY + 1255 * stageScale;
   const sky = c.createLinearGradient(0, Math.max(0, stageY), 0, hy);
   sky.addColorStop(0, '#070a1f'); sky.addColorStop(0.45, '#1b1446'); sky.addColorStop(0.8, '#55245e'); sky.addColorStop(1, '#a8445a');
   c.fillStyle = sky; c.fillRect(0, 0, vw, hy + 2);
@@ -2145,59 +2165,53 @@ function drawOuterBackdrop(c) {
   gr.addColorStop(0, '#2b3a2a'); gr.addColorStop(0.5, '#3c5233'); gr.addColorStop(1, '#3a4d2c');
   c.fillStyle = gr; c.fillRect(0, hy, vw, py - hy + 2);
   const bot = c.createLinearGradient(0, py, 0, Math.min(vh, stageY + H * stageScale));
-  bot.addColorStop(0, '#0c0a1e'); bot.addColorStop(1, '#060610');
+  bot.addColorStop(0, '#0a0918'); bot.addColorStop(1, '#060610');
   c.fillStyle = bot; c.fillRect(0, py, vw, vh - py);
 }
 
 function drawWideSidebars(c) {
-  // PC / 16:9 geniş ekranlarda sol ve sağ boşluklara net bilgi kartları
+  // PC / 16:9 geniş ekranlarda sol ve sağ boşluklara net bilgi kartları (tekrarsız)
   if (stageX < 180) return;
   c.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
   const pad = 20, lw = Math.min(340, stageX - pad * 2);
   const sc = lw / 320;
-  // Sol yan panel: Nasıl Oynanır + Takım Skorları
+  // Sol yan panel: Nasıl Oynanır + Canlı Takım & Beğeni Durumu
   c.save();
   c.translate(Math.max(pad, (stageX - lw) / 2), Math.max(24, vh * 0.14));
   c.scale(sc, sc);
-  glassPanel(c, 0, 0, 320, 440, 20, 'rgba(233,196,90,0.65)');
+  glassPanel(c, 0, 0, 320, 480, 20, 'rgba(233,196,90,0.65)');
   c.textAlign = 'center'; c.textBaseline = 'middle';
   c.font = `900 24px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText('⚔️ NASIL OYNANIR?', 160, 36);
   c.font = `800 19px ${FONT}`;
-  c.fillStyle = 'rgba(63,169,255,0.2)'; rr(c, 18, 66, 284, 52, 12); c.fill();
-  c.fillStyle = '#9fd4ff'; c.fillText('💬 Yoruma 1 yaz = KORU 🛡️', 160, 92);
-  c.fillStyle = 'rgba(255,74,90,0.2)'; rr(c, 18, 128, 284, 52, 12); c.fill();
-  c.fillStyle = '#ffb3bb'; c.fillText('💬 Yoruma 2 yaz = YIK 💀', 160, 154);
+  c.fillStyle = 'rgba(63,169,255,0.2)'; rr(c, 18, 66, 284, 50, 12); c.fill();
+  c.fillStyle = '#9fd4ff'; c.fillText('💬 Yoruma 1 yaz = KORU 🛡️', 160, 91);
+  c.fillStyle = 'rgba(255,74,90,0.2)'; rr(c, 18, 126, 284, 50, 12); c.fill();
+  c.fillStyle = '#ffb3bb'; c.fillText('💬 Yoruma 2 yaz = YIK 💀', 160, 151);
   c.font = `700 16px ${FONT}`; c.fillStyle = '#d4cef0';
-  c.fillText('Hediye at, takımına güç ver!', 160, 206);
-  c.fillText('❤️ Her 30 beğeni ekstra saldırı!', 160, 232);
-  c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(24, 258, 272, 2);
-  c.font = `900 20px ${FONT}`; c.fillStyle = '#fff'; c.fillText('CANLI TAKIM DURUMU', 160, 286);
-  c.font = `800 22px ${FONT}`;
-  c.fillStyle = TEAM.def.color; c.fillText(`🛡️ KORU: ${G.members.def} kişi • ${fmt(G.power.def)}💎`, 160, 328);
-  c.fillStyle = TEAM.atk.color; c.fillText(`💀 YIK: ${G.members.atk} kişi • ${fmt(G.power.atk)}💎`, 160, 368);
-  c.font = `800 18px ${FONT}`; c.fillStyle = '#ffe28a';
-  c.fillText(`🏰 Kale: ${fmt(G.castle.hp)} / ${fmt(G.castle.max)}`, 160, 410);
+  c.fillText('🎯 Ekrana tıkla = Kaleden ok at!', 160, 198);
+  c.fillText('❤️ Her 30 beğeni ekstra saldırı!', 160, 224);
+  c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(24, 248, 272, 2);
+  c.font = `900 20px ${FONT}`; c.fillStyle = '#fff'; c.fillText('CANLI TAKIM DURUMU', 160, 276);
+  c.font = `800 21px ${FONT}`;
+  c.fillStyle = TEAM.def.color; c.fillText(`🛡️ KORU: ${G.members.def} kişi • ${fmt(G.power.def)}💎`, 160, 314);
+  c.fillStyle = TEAM.atk.color; c.fillText(`💀 YIK: ${G.members.atk} kişi • ${fmt(G.power.atk)}💎`, 160, 350);
+  c.font = `800 18px ${FONT}`; c.fillStyle = '#ffb3d1';
+  c.fillText(`❤️ Toplam Beğeni: ${fmt(G.totalLikes)}`, 160, 392);
+  c.fillStyle = '#ffe28a';
+  c.fillText(`⚡ Süper Dalga: ${Math.max(G.goalAcc.def, G.goalAcc.atk)}/25 🎁`, 160, 424);
+  c.fillText(`🏰 Kale: ${fmt(G.castle.hp)} / ${fmt(G.castle.max)}`, 160, 456);
   c.restore();
 
-  // Sağ yan panel: Hediye Özeti
+  // Sağ yan panel: En İyi Oyuncular (PC izleyicileri için büyütülmüş liderlik)
   const rx = stageX + W * stageScale + Math.max(pad, (stageX - lw) / 2);
   c.save();
   c.translate(rx, Math.max(24, vh * 0.14));
   c.scale(sc, sc);
-  glassPanel(c, 0, 0, 320, 520, 20, 'rgba(233,196,90,0.65)');
+  glassPanel(c, 0, 0, 320, 480, 20, 'rgba(233,196,90,0.65)');
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = `900 23px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText('🎁 HEDİYE GÜÇLERİ', 160, 34);
-  for (let i = 0; i < TIERS.length; i++) {
-    const t = TIERS[i], ry = 62 + i * 74;
-    c.fillStyle = 'rgba(255,255,255,0.05)'; rr(c, 14, ry, 292, 66, 12); c.fill();
-    drawTierIcon(c, i, 22, ry + 11, 44);
-    c.textAlign = 'left';
-    c.font = `900 17px ${FONT}`; c.fillStyle = '#fff'; c.fillText(fitText(c, `${t.name} (${t.label}💎)`, 210), 74, ry + 22);
-    c.font = `800 15px ${FONT}`;
-    c.fillStyle = '#9fd4ff'; c.fillText(`🛡 ${t.def}`, 74, ry + 46);
-    c.fillStyle = '#ffb3bb'; c.fillText(`💀 ${t.atk}`, 190, ry + 46);
-    c.textAlign = 'center';
-  }
+  c.font = `900 23px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText('🏆 EN İYİ OYUNCULAR', 160, 34);
+  drawLeaderboard(c, 14, 62, 292, 194, 'def');
+  drawLeaderboard(c, 14, 270, 292, 194, 'atk');
   c.restore();
 }
 
@@ -2205,21 +2219,24 @@ function render(dt) {
   const c = ctx;
   drawOuterBackdrop(c);
   c.setTransform(stageScale * pixelScale, 0, 0, stageScale * pixelScale, stageX * pixelScale, stageY * pixelScale);
+  drawWorld(c);
+
+  // Savaş dünyası (TikTok güvenli alanına göre ölçekli ve hizalı)
   c.save();
   if (G.shake > 0.5) c.translate(rand(-G.shake, G.shake), rand(-G.shake, G.shake));
-  drawWorld(c);
-  // uzaktaki (sur hattının gerisindeki) birimler kale arkasında değil, önünde çizilir; sıralama y'ye göre
+  c.translate(WORLD_OX, WORLD_OY);
+  c.scale(WORLD_S, WORLD_S);
+  drawPortal(c);
   drawCastle(c);
   const sorted = G.units.slice().sort((a, b) => (a.y + (KINDS[a.kind].flying ? 2000 : 0)) - (b.y + (KINDS[b.kind].flying ? 2000 : 0)));
   for (const u of sorted) drawUnit(c, u);
   drawShield(c);
   drawProjectiles(c);
-  // Tıklama nişangahları (yayıncı ok atışı)
   for (const m of G.clickMarkers) {
     const a = m.life / 0.45;
-    c.save(); c.globalAlpha = a; c.strokeStyle = '#ffe28a'; c.lineWidth = 3;
-    c.beginPath(); c.arc(m.x, m.y, 18 * (1.4 - a * 0.4), 0, Math.PI * 2); c.stroke();
-    c.beginPath(); c.moveTo(m.x - 10, m.y); c.lineTo(m.x + 10, m.y); c.moveTo(m.x, m.y - 10); c.lineTo(m.x, m.y + 10); c.stroke();
+    c.save(); c.globalAlpha = a; c.strokeStyle = '#ffe28a'; c.lineWidth = 3.5;
+    c.beginPath(); c.arc(m.x, m.y, 20 * (1.4 - a * 0.4), 0, Math.PI * 2); c.stroke();
+    c.beginPath(); c.moveTo(m.x - 12, m.y); c.lineTo(m.x + 12, m.y); c.moveTo(m.x, m.y - 12); c.lineTo(m.x, m.y + 12); c.stroke();
     c.restore();
   }
   drawRings(c, dt);
@@ -2227,17 +2244,19 @@ function render(dt) {
   drawBolts(c, dt);
   drawFloaters(c, dt);
   c.restore();
+
   drawVignette(c);
   drawHUD(c);
   drawHearts(c, dt);
   drawSplashes(c, dt);
   drawPhaseOverlay(c);
   drawConnBadge(c);
-  drawWideSidebars(c);
+  if (settings.showSafeZone) drawSafeZoneGuide(c);
   if (G.paused) {
     c.save(); c.fillStyle = 'rgba(0,0,0,0.5)'; c.fillRect(0, 0, W, H);
-    c.font = `900 90px ${FONT_B}`; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('DURAKLATILDI', 540, 900); c.restore();
+    c.font = `900 90px ${FONT_B}`; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('DURAKLATILDI', 540, 820); c.restore();
   }
+  drawWideSidebars(c);
 }
 
 function frame(now) {
@@ -2298,22 +2317,25 @@ function applySettings(g) {
   if (typeof g.passiveEnemies === 'boolean') settings.passiveEnemies = g.passiveEnemies;
   if (typeof g.showRightGuide === 'boolean') settings.showRightGuide = g.showRightGuide;
   if (typeof g.tts === 'boolean') settings.tts = g.tts;
+  if (typeof g.showSafeZone === 'boolean') settings.showSafeZone = g.showSafeZone;
 }
 
-// Yayıncı tıklayarak ok atma (her tıklamada nişan alınan noktaya ok fırlatır!)
+// Yayıncı tıklayarak ok atma (ekran koordinatını dünya koordinatına çevirip ok fırlatır)
 let lastClickShot = 0;
 function shootAtPointer(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
-  const wx = (clientX - rect.left - stageX) / stageScale;
-  const wy = (clientY - rect.top - stageY) / stageScale;
-  if (wx < 0 || wx > W || wy < HORIZON - 80 || wy > 1480) return;
+  const sx = (clientX - rect.left - stageX) / stageScale;
+  const sy = (clientY - rect.top - stageY) / stageScale;
+  const maxSx = settings.showRightGuide ? GUIDE_X : W;
+  if (sx < 0 || sx > maxSx || sy < 410 || sy > 1255) return;
+  const wx = (sx - WORLD_OX) / WORLD_S;
+  const wy = (sy - WORLD_OY) / WORLD_S;
   const now = performance.now();
   if (now - lastClickShot < 90) return;
   lastClickShot = now;
   G.stats.clicks++;
   G.clickMarkers.push({ x: wx, y: wy, life: 0.45 });
-  // Tıklanan yere en yakın düşmanı bul, yoksa doğrudan tıklanan noktaya ok at
-  let best = null, bd = 95 * 95;
+  let best = null, bd = 110 * 110;
   for (const u of G.units) {
     if (u.dead || u.team !== 'atk') continue;
     const d = (u.x - wx) ** 2 + (u.y - u.alt - wy) ** 2;

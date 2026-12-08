@@ -29,7 +29,15 @@ let config = loadConfig();
 // ---------------- Web sunucusu ----------------
 const app = express();
 app.use(express.json({ limit: '1mb' }));
-app.use(express.static(path.join(__dirname, 'public'), { dotfiles: 'allow' }));
+app.use((req, res, next) => {
+  if (req.path === '/' || req.path === '/panel' || /\.(html|js|css)$/i.test(req.path)) {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
+  }
+  next();
+});
+app.use(express.static(path.join(__dirname, 'public'), { dotfiles: 'allow', etag: false, lastModified: false }));
 app.get('/panel', (req, res) => res.sendFile('panel.html', { root: path.join(__dirname, 'public'), dotfiles: 'allow' }));
 app.get('/favicon.ico', (req, res) => res.status(204).end());
 
@@ -49,7 +57,8 @@ function normUser(u = {}, fallback = {}) {
   u = u || {};
   const uniqueId = u.uniqueId || u.displayId || u.specialId || fallback.uniqueId || '';
   const nickname = u.nickname || fallback.nickname || uniqueId || 'İzleyici';
-  const id = String(u.userId || u.id || fallback.userId || uniqueId || nickname);
+  const rawId = u.userId || u.id || fallback.userId;
+  const id = (rawId && String(rawId) !== '0') ? String(rawId) : String(uniqueId || nickname);
   const avatar = u.profilePictureUrl || firstUrl(u.profilePicture) || firstUrl(u.avatarThumb) ||
     firstUrl(u.avatarMedium) || firstUrl(u.avatarLarge) || fallback.avatar || '';
   return { id, uniqueId, nickname: String(nickname).slice(0, 24), avatar };
@@ -69,6 +78,14 @@ function normGift(d) {
 
 // ---------------- Olay yayını ----------------
 const stats = { gifts: 0, diamonds: 0, likes: 0, comments: 0, follows: 0, shares: 0, viewers: 0 };
+let statusTimer = null;
+function emitStatsSoon() {
+  if (statusTimer) return;
+  statusTimer = setTimeout(() => {
+    statusTimer = null;
+    io.emit('status', { ...status, stats });
+  }, 350);
+}
 function emitGame(evt) {
   evt.ts = Date.now();
   io.emit('game-event', evt);
@@ -99,6 +116,7 @@ function handleGiftRaw(d, source = 'tiktok') {
   stats.gifts += delta;
   stats.diamonds += delta * gift.diamonds;
   emitGame({ type: 'gift', source, user, gift, count: delta, total: repeatCount });
+  emitStatsSoon();
 }
 // eski seri kayıtlarını temizle
 setInterval(() => {
@@ -161,16 +179,19 @@ async function connectTikTok(username, isRetry = false) {
     handleGiftRaw(d);
   }));
   conn.on(WebcastEvent.LIKE, safe((d) => {
-    const count = Number(d.likeCount || d.count || 1);
-    stats.likes += count;
-    emitGame({ type: 'like', user: normUser(d.user, d), count, total: Number(d.totalLikeCount || d.total || 0) });
+    const count = Math.max(1, Number(d.likeCount || d.count || 0) || 1);
+    const total = Number(d.totalLikeCount || d.total || 0) || 0;
+    stats.likes = Math.max(stats.likes + count, total);
+    emitGame({ type: 'like', user: normUser(d.user, d), count, total });
+    emitStatsSoon();
   }));
   conn.on(WebcastEvent.CHAT, safe((d) => {
     stats.comments++;
     emitGame({ type: 'chat', user: normUser(d.user, d), comment: String(d.comment ?? d.content ?? '').slice(0, 200) });
+    emitStatsSoon();
   }));
-  conn.on(WebcastEvent.FOLLOW, safe((d) => { stats.follows++; emitGame({ type: 'follow', user: normUser(d.user, d) }); }));
-  conn.on(WebcastEvent.SHARE, safe((d) => { stats.shares++; emitGame({ type: 'share', user: normUser(d.user, d) }); }));
+  conn.on(WebcastEvent.FOLLOW, safe((d) => { stats.follows++; emitGame({ type: 'follow', user: normUser(d.user, d) }); emitStatsSoon(); }));
+  conn.on(WebcastEvent.SHARE, safe((d) => { stats.shares++; emitGame({ type: 'share', user: normUser(d.user, d) }); emitStatsSoon(); }));
   conn.on(WebcastEvent.MEMBER, safe((d) => emitGame({ type: 'join', user: normUser(d.user, d) })));
   conn.on(WebcastEvent.ROOM_USER, safe((d) => {
     stats.viewers = Number(d.viewerCount || d.total || d.totalUser || 0);
@@ -254,10 +275,16 @@ function simulate(s) {
       }
       break;
     }
-    case 'like': emitGame({ type: 'like', source: 'sim', user: normUser(u), count: Number(s.count || 15) }); break;
-    case 'chat': emitGame({ type: 'chat', source: 'sim', user: normUser(u), comment: String(s.comment || '') }); break;
-    case 'follow': emitGame({ type: 'follow', source: 'sim', user: normUser(u) }); break;
-    case 'share': emitGame({ type: 'share', source: 'sim', user: normUser(u) }); break;
+    case 'like': {
+      const cnt = Math.max(1, Number(s.count || 15));
+      stats.likes += cnt;
+      emitGame({ type: 'like', source: 'sim', user: normUser(u), count: cnt });
+      emitStatsSoon();
+      break;
+    }
+    case 'chat': stats.comments++; emitGame({ type: 'chat', source: 'sim', user: normUser(u), comment: String(s.comment || '') }); emitStatsSoon(); break;
+    case 'follow': stats.follows++; emitGame({ type: 'follow', source: 'sim', user: normUser(u) }); emitStatsSoon(); break;
+    case 'share': stats.shares++; emitGame({ type: 'share', source: 'sim', user: normUser(u) }); emitStatsSoon(); break;
     case 'join': emitGame({ type: 'join', source: 'sim', user: normUser(u) }); break;
   }
 }
