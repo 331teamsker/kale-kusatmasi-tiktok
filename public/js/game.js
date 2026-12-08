@@ -14,13 +14,13 @@ const WALL_Y = 1170;           // sur hattı (dünya koordinatı)
 const SIEGE_Y = 1150;          // düşmanların sura dayandığı çizgi
 const CASTLE_X = 220, CASTLE_Y = 940, CASTLE_W = 640, CASTLE_H = 560;
 const MAX_UNITS_PER_TEAM = 85;
-// TikTok LIVE güvenli alanı (1080x1920): üst ~220px ve alt ~660px mobilde TikTok arayüzü/yorumlarla kapanır.
-// Oyun ekranında hediye kartı yoktur; kale ve savaş alanı tam ortada (FIELD_CX=540) ferah şekilde yerleşir.
-const SCR_HORIZON = 445;       // ekran ufuk çizgisi (tam yatay ve simetrik)
-const FIELD_CX = 540;          // savaş alanı TAM ORTA eksen
-const WORLD_S = 0.80;          // kale 512x448, ekran x=284..796, y=787..1235
+// TikTok LIVE dikey mobil düzeni (1080x1920):
+// Kale ve savaş alanı 1:1 tam ölçekte (WORLD_S=1.00) tüm mobil ekranı ferah ve iri biçimde doldurur.
+const SCR_HORIZON = 460;       // ekran ufuk çizgisi (gy = 480)
+const FIELD_CX = 540;          // savaş alanı tam orta eksen
+const WORLD_S = 1.00;          // kale 640x560 tam boyut, ekran x=220..860, y=895..1455
 const WORLD_OX = FIELD_CX - 540 * WORLD_S;
-const WORLD_OY = 1235 - 1500 * WORLD_S;
+const WORLD_OY = 1455 - 1500 * WORLD_S;
 
 const settings = {
   roundSeconds: 180,
@@ -96,7 +96,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
 const dist2 = (a, b) => { const dx = a.x - b.x, dy = a.y - b.y; return dx * dx + dy * dy; };
 const easeOutBack = (t) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
-const depthScale = (y) => clamp(0.60 + 0.52 * (y - HORIZON) / (WALL_Y - HORIZON), 0.58, 1.18);
+const depthScale = (y) => clamp(0.74 + 0.56 * (y - HORIZON) / (WALL_Y - HORIZON), 0.72, 1.32);
 function seeded(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 function hashColor(str) { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) | 0; return `hsl(${Math.abs(h) % 360},65%,50%)`; }
 function fmt(n) { n = Math.round(n); return n >= 10000 ? (n / 1000).toFixed(1) + 'B' : String(n); }
@@ -600,7 +600,7 @@ function updateUnits(dt) {
         b.x += dx * push * (1 - wa); b.y += dy * push * (1 - wa) * 0.4;
       }
     }
-    a.x = clamp(a.x, 60, 1020);
+    a.x = clamp(a.x, 55, 1025);
     a.y = clamp(a.y, HORIZON - 10, WALL_Y + 10);
   }
 
@@ -824,7 +824,7 @@ function handleEvent(evt) {
       const n = Math.max(1, Math.min(evt.count || 1, 200));
       G.likeAcc[team] += n;
       G.totalLikes = Math.max(G.totalLikes + n, Number(evt.total || 0));
-      for (let i = 0; i < Math.min(n, 6); i++) G.hearts.push({ x: rand(920, 1020), y: 1230, vx: rand(-35, 25), vy: rand(-260, -160), life: rand(1.4, 2.2), max: 2, size: rand(26, 40), hue: team === 'def' ? rand(330, 360) : rand(0, 20), wob: rand(0, 6) });
+      for (let i = 0; i < Math.min(n, 6); i++) G.hearts.push({ x: rand(910, 1030), y: 1445, vx: rand(-35, 25), vy: rand(-260, -160), life: rand(1.4, 2.2), max: 2, size: rand(26, 40), hue: team === 'def' ? rand(330, 360) : rand(0, 20), wob: rand(0, 6) });
       if (G.hearts.length > 60) G.hearts.splice(0, G.hearts.length - 60);
       while (G.likeAcc[team] >= 30) {
         G.likeAcc[team] -= 30;
@@ -882,20 +882,20 @@ const bgCanvas = makeCanvas(W, H);
     c.fillStyle = `rgba(255,255,255,${0.3 + R() * 0.7})`; c.beginPath(); c.arc(x, y, s, 0, Math.PI * 2); c.fill();
   }
   // ay
-  const mx = 735, my = 300;
-  let g = c.createRadialGradient(mx, my, 18, mx, my, 185);
+  const mx = 860, my = 408;
+  let g = c.createRadialGradient(mx, my, 14, mx, my, 145);
   g.addColorStop(0, 'rgba(255,240,210,0.55)'); g.addColorStop(1, 'rgba(255,240,210,0)');
-  c.fillStyle = g; c.fillRect(mx - 190, my - 190, 380, 380);
-  g = c.createRadialGradient(mx - 12, my - 12, 4, mx, my, 50);
+  c.fillStyle = g; c.fillRect(mx - 150, my - 150, 300, 300);
+  g = c.createRadialGradient(mx - 10, my - 10, 4, mx, my, 40);
   g.addColorStop(0, '#fffaf0'); g.addColorStop(1, '#f2d9a6');
-  c.fillStyle = g; c.beginPath(); c.arc(mx, my, 48, 0, Math.PI * 2); c.fill();
+  c.fillStyle = g; c.beginPath(); c.arc(mx, my, 38, 0, Math.PI * 2); c.fill();
   c.fillStyle = 'rgba(200,170,120,0.35)';
-  [[-14, -8, 10], [12, 10, 8], [8, -18, 5], [-7, 18, 6]].forEach(([dx, dy, r]) => { c.beginPath(); c.arc(mx + dx, my + dy, r, 0, Math.PI * 2); c.fill(); });
-  // dağ katmanları (kenarlarda yumuşakça gy çizgisine iner, PC görünümünde kesik oluşturmaz)
+  [[-11, -6, 8], [9, 8, 6], [6, -14, 4], [-5, 14, 5]].forEach(([dx, dy, r]) => { c.beginPath(); c.arc(mx + dx, my + dy, r, 0, Math.PI * 2); c.fill(); });
+  // dağ katmanları (kenarlarda yumuşakça gy çizgisine iner)
   const layers = [
-    { amp: 135, col1: '#2a1f4f', col2: '#3b2560', seed: 3 },
-    { amp: 95, col1: '#1d163b', col2: '#2a1d4a', seed: 11 },
-    { amp: 60, col1: '#151230', col2: '#1d1838', seed: 19 },
+    { amp: 110, col1: '#2a1f4f', col2: '#3b2560', seed: 3 },
+    { amp: 78, col1: '#1d163b', col2: '#2a1d4a', seed: 11 },
+    { amp: 48, col1: '#151230', col2: '#1d1838', seed: 19 },
   ];
   for (const L of layers) {
     const r = seeded(L.seed);
@@ -911,27 +911,27 @@ const bgCanvas = makeCanvas(W, H);
     lg.addColorStop(0, L.col2); lg.addColorStop(1, L.col1);
     c.fillStyle = lg; c.fill();
   }
-  // savaş alanı zemini (düz yatay ufuk çizgisi, drawOuterBackdrop ile birebir hizalı)
-  const ground = c.createLinearGradient(0, gy, 0, 1310);
+  // savaş alanı zemini (düz yatay ufuk çizgisi)
+  const ground = c.createLinearGradient(0, gy, 0, 1515);
   ground.addColorStop(0, '#2b3a2a'); ground.addColorStop(0.35, '#3c5233'); ground.addColorStop(0.75, '#4a6338'); ground.addColorStop(1, '#3a4d2c');
-  c.fillStyle = ground; c.fillRect(0, gy, W, 1310 - gy);
+  c.fillStyle = ground; c.fillRect(0, gy, W, 1515 - gy);
   // yol (portal -> kale kapısı, tam simetrik orta eksende)
   c.save();
-  const road = c.createLinearGradient(0, gy, 0, 1215);
+  const road = c.createLinearGradient(0, gy, 0, 1465);
   road.addColorStop(0, 'rgba(120,100,75,0.25)'); road.addColorStop(1, 'rgba(150,125,90,0.55)');
   c.fillStyle = road;
-  c.beginPath(); c.moveTo(FIELD_CX - 34, gy); c.lineTo(FIELD_CX + 34, gy); c.lineTo(FIELD_CX + 230, 1225); c.lineTo(FIELD_CX - 230, 1225); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(FIELD_CX - 38, gy); c.lineTo(FIELD_CX + 38, gy); c.lineTo(FIELD_CX + 260, 1465); c.lineTo(FIELD_CX - 260, 1465); c.closePath(); c.fill();
   c.restore();
   // çimen dokusu
   for (let i = 0; i < 1800; i++) {
-    const y = gy + 4 + Math.pow(R(), 0.85) * (1245 - gy), x = R() * W;
-    const s = 0.55 + 0.5 * (y - gy) / (1250 - gy);
+    const y = gy + 4 + Math.pow(R(), 0.85) * (1450 - gy), x = R() * W;
+    const s = 0.55 + 0.5 * (y - gy) / (1460 - gy);
     c.strokeStyle = `rgba(${R() < 0.5 ? '120,160,80' : '40,70,35'},${0.25 + R() * 0.35})`;
     c.lineWidth = 1.4 * s; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (R() - 0.5) * 6 * s, y - (4 + R() * 7) * s); c.stroke();
   }
   // taşlar
   for (let i = 0; i < 30; i++) {
-    const y = gy + 25 + R() * (1180 - gy), x = 220 + R() * 640, s = (0.55 + 0.45 * (y - gy) / 800) * (5 + R() * 9);
+    const y = gy + 25 + R() * (1400 - gy), x = 220 + R() * 640, s = (0.55 + 0.45 * (y - gy) / 920) * (5 + R() * 9);
     c.fillStyle = 'rgba(30,35,40,0.35)'; c.beginPath(); c.ellipse(x + 2, y + 2, s * 1.2, s * 0.5, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = `rgb(${110 + R() * 30},${110 + R() * 30},${115 + R() * 30})`; c.beginPath(); c.ellipse(x, y - s * 0.3, s, s * 0.6, 0, 0, Math.PI * 2); c.fill();
   }
@@ -939,12 +939,12 @@ const bgCanvas = makeCanvas(W, H);
   const trees = [];
   for (let i = 0; i < 20; i++) {
     const side = i % 2 ? 1 : 0;
-    const x = side ? (865 + R() * 195) : (20 + R() * 195);
-    trees.push({ x, y: gy + 25 + R() * (1220 - gy) });
+    const x = side ? (890 + R() * 172) : (18 + R() * 172);
+    trees.push({ x, y: gy + 25 + R() * (1425 - gy) });
   }
   trees.sort((a, b) => a.y - b.y);
   for (const t of trees) {
-    const s = (0.5 + 0.48 * (t.y - gy) / (1220 - gy)) * (0.85 + R() * 0.35);
+    const s = (0.5 + 0.48 * (t.y - gy) / (1425 - gy)) * (0.85 + R() * 0.35);
     c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(t.x, t.y, 26 * s, 8 * s, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#3d2a1c'; c.fillRect(t.x - 4.5 * s, t.y - 26 * s, 9 * s, 26 * s);
     for (let k = 0; k < 3; k++) {
@@ -954,13 +954,13 @@ const bgCanvas = makeCanvas(W, H);
       c.fillStyle = tg; c.beginPath(); c.moveTo(t.x - tw, ty); c.lineTo(t.x, ty - 48 * s); c.lineTo(t.x + tw, ty); c.closePath(); c.fill();
     }
   }
-  // alt koyu geçiş (drawOuterBackdrop ile birebir aynı hizada)
-  const bot = c.createLinearGradient(0, 1235, 0, 1310);
+  // alt koyu geçiş
+  const bot = c.createLinearGradient(0, 1440, 0, 1515);
   bot.addColorStop(0, 'rgba(10,9,24,0)'); bot.addColorStop(1, '#0a0918');
-  c.fillStyle = bot; c.fillRect(0, 1235, W, 76);
-  const botSolid = c.createLinearGradient(0, 1310, 0, H);
+  c.fillStyle = bot; c.fillRect(0, 1440, W, 76);
+  const botSolid = c.createLinearGradient(0, 1515, 0, H);
   botSolid.addColorStop(0, '#0a0918'); botSolid.addColorStop(1, '#060610');
-  c.fillStyle = botSolid; c.fillRect(0, 1310, W, H - 1310);
+  c.fillStyle = botSolid; c.fillRect(0, 1515, W, H - 1515);
 })();
 
 // Kale
@@ -1324,7 +1324,7 @@ function drawUnit(c, u) {
   }
   // isim etiketi
   if (u.owner) {
-    const fs = Math.round(clamp(19 * ds, 14, 22));
+    const fs = Math.round(clamp(22 * ds, 17, 26));
     c.font = `800 ${fs}px ${FONT}`;
     const name = fitText(c, u.owner.nickname, 150);
     const tw = c.measureText(name).width, ar = fs * 0.62;
@@ -1624,71 +1624,71 @@ function glassPanel(c, x, y, w, h, r, border) {
 }
 
 function drawHUD(c) {
-  // ---- Başlık (TikTok üst çubuğu bölgesinde süs başlığı; tüm kritik veriler y>=224 güvenli alanda)
+  // ---- Başlık (TikTok üst çubuğunun hemen altında temiz mobil başlık)
   c.save();
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = `900 54px ${FONT_B}`;
-  const tg = c.createLinearGradient(0, 152, 0, 210);
+  c.font = `900 62px ${FONT_B}`;
+  const tg = c.createLinearGradient(0, 96, 0, 162);
   tg.addColorStop(0, '#fff6c8'); tg.addColorStop(0.5, '#ffd23f'); tg.addColorStop(1, '#e08a00');
-  c.lineWidth = 8; c.strokeStyle = '#2a1405'; c.strokeText('KALE KUŞATMASI', 540, 184);
-  c.fillStyle = tg; c.fillText('KALE KUŞATMASI', 540, 184);
-  c.font = `32px ${EMOJI}`; c.fillText('⚔️', 225, 184); c.fillText('⚔️', 855, 184);
+  c.lineWidth = 9; c.strokeStyle = '#2a1405'; c.strokeText('KALE KUŞATMASI', 540, 132);
+  c.fillStyle = tg; c.fillText('KALE KUŞATMASI', 540, 132);
+  c.font = `36px ${EMOJI}`; c.fillText('⚔️', 185, 132); c.fillText('⚔️', 895, 132);
   c.restore();
 
-  // ---- Bilgi satırı (Güvenli alan üst sınırı y=224)
-  const rowY = 224;
+  // ---- Bilgi satırı (Güvenli mobil alan y=174..226)
+  const rowY = 174;
   const curLike = Math.max(G.likeAcc.def, G.likeAcc.atk);
   const curGoal = Math.max(G.goalAcc.def, G.goalAcc.atk);
-  glassPanel(c, 24, rowY, 250, 46, 23);
-  glassPanel(c, 286, rowY, 220, 46, 23, G.timeLeft < 30 && G.phase === 'battle' ? '#ff5a5a' : null);
-  glassPanel(c, 518, rowY, 274, 46, 23, 'rgba(255,110,160,0.65)');
-  glassPanel(c, 804, rowY, 252, 46, 23);
+  glassPanel(c, 20, rowY, 258, 52, 26);
+  glassPanel(c, 288, rowY, 224, 52, 26, G.timeLeft < 30 && G.phase === 'battle' ? '#ff5a5a' : null);
+  glassPanel(c, 522, rowY, 278, 52, 26, 'rgba(255,110,160,0.65)');
+  glassPanel(c, 810, rowY, 250, 52, 26);
   c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillStyle = '#ffe28a'; c.font = `900 22px ${FONT}`; c.fillText(`SEVİYE ${G.level} • ⚡${curGoal}/25`, 149, rowY + 24);
+  c.fillStyle = '#ffe28a'; c.font = `900 23px ${FONT}`; c.fillText(`SEVİYE ${G.level} • ⚡${curGoal}/25`, 149, rowY + 27);
   const tl = Math.max(0, Math.ceil(G.timeLeft));
   const mm = String(Math.floor(tl / 60)).padStart(2, '0'), ss = String(tl % 60).padStart(2, '0');
   c.fillStyle = G.timeLeft < 30 && G.phase === 'battle' ? (Math.sin(G.time * 8) > 0 ? '#ff6b6b' : '#fff') : '#ffffff';
-  c.font = `900 30px ${FONT}`; c.fillText(`⏳ ${mm}:${ss}`, 396, rowY + 24);
-  c.fillStyle = '#ffb3d1'; c.font = `900 22px ${FONT}`; c.fillText(`❤️ ${fmt(G.totalLikes)} (${curLike}/30)`, 655, rowY + 24);
-  c.font = `900 24px ${FONT}`;
-  c.fillStyle = TEAM.def.color; c.fillText(`🛡️${G.wins.def}`, 885, rowY + 24);
-  c.fillStyle = '#fff'; c.fillText('-', 930, rowY + 24);
-  c.fillStyle = TEAM.atk.color; c.fillText(`${G.wins.atk}💀`, 975, rowY + 24);
+  c.font = `900 32px ${FONT}`; c.fillText(`⏳ ${mm}:${ss}`, 400, rowY + 27);
+  c.fillStyle = '#ffb3d1'; c.font = `900 23px ${FONT}`; c.fillText(`❤️ ${fmt(G.totalLikes)} (${curLike}/30)`, 661, rowY + 27);
+  c.font = `900 26px ${FONT}`;
+  c.fillStyle = TEAM.def.color; c.fillText(`🛡️${G.wins.def}`, 890, rowY + 27);
+  c.fillStyle = '#fff'; c.fillText('-', 935, rowY + 27);
+  c.fillStyle = TEAM.atk.color; c.fillText(`${G.wins.atk}💀`, 980, rowY + 27);
   c.restore();
 
-  // ---- Kale can barı (y=278..334)
-  const bx = 24, by = 278, bw = 1032, bh = 56;
+  // ---- Kale can barı (y=236..300)
+  const bx = 20, by = 236, bw = 1040, bh = 64;
   const cs = G.castle, pct = clamp(cs.hp / cs.max, 0, 1);
   G.hpVis = G.hpVis == null ? pct : lerp(G.hpVis, pct, 0.06);
   c.save();
-  c.fillStyle = 'rgba(0,0,0,0.68)'; rr(c, bx - 5, by - 5, bw + 10, bh + 10, 20); c.fill();
+  c.fillStyle = 'rgba(0,0,0,0.68)'; rr(c, bx - 5, by - 5, bw + 10, bh + 10, 22); c.fill();
   c.strokeStyle = '#e9c45a'; c.lineWidth = 3; c.stroke();
-  c.fillStyle = '#2a0d14'; rr(c, bx, by, bw, bh, 16); c.fill();
-  if (G.hpVis > pct) { c.fillStyle = '#ffdf7a'; rr(c, bx, by, bw * G.hpVis, bh, 16); c.fill(); }
+  c.fillStyle = '#2a0d14'; rr(c, bx, by, bw, bh, 18); c.fill();
+  if (G.hpVis > pct) { c.fillStyle = '#ffdf7a'; rr(c, bx, by, bw * G.hpVis, bh, 18); c.fill(); }
   const hg = c.createLinearGradient(0, by, 0, by + bh);
   const col = pct > 0.5 ? ['#7dffa8', '#1fbf5a', '#0f7a37'] : pct > 0.25 ? ['#ffe27a', '#f0a81c', '#a86a00'] : ['#ff8a8a', '#e8283c', '#8a0d1c'];
   hg.addColorStop(0, col[0]); hg.addColorStop(0.5, col[1]); hg.addColorStop(1, col[2]);
-  if (pct > 0) { c.fillStyle = hg; rr(c, bx, by, Math.max(32, bw * pct), bh, 16); c.fill(); }
+  if (pct > 0) { c.fillStyle = hg; rr(c, bx, by, Math.max(32, bw * pct), bh, 18); c.fill(); }
   c.fillStyle = 'rgba(255,255,255,0.22)'; rr(c, bx + 8, by + 5, Math.max(0, bw * pct - 16), bh * 0.32, 10); c.fill();
-  if (cs.shieldT > 0 || cs.holyT > 0) { c.strokeStyle = cs.holyT > 0 ? '#ffd86b' : '#7cd4ff'; c.lineWidth = 5; c.shadowColor = c.strokeStyle; c.shadowBlur = 16; rr(c, bx - 2, by - 2, bw + 4, bh + 4, 18); c.stroke(); c.shadowBlur = 0; }
+  if (cs.shieldT > 0 || cs.holyT > 0) { c.strokeStyle = cs.holyT > 0 ? '#ffd86b' : '#7cd4ff'; c.lineWidth = 5; c.shadowColor = c.strokeStyle; c.shadowBlur = 16; rr(c, bx - 2, by - 2, bw + 4, bh + 4, 20); c.stroke(); c.shadowBlur = 0; }
   c.textBaseline = 'middle';
-  c.font = `34px ${EMOJI}`; c.textAlign = 'left'; c.fillText('🏰', bx + 14, by + bh / 2 + 2);
-  c.font = `900 30px ${FONT}`; c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,0.75)';
-  const nm = fitText(c, `${settings.streamerName}'IN KALESİ`, 560);
-  c.strokeText(nm, bx + 64, by + bh / 2 + 1); c.fillStyle = '#fff'; c.fillText(nm, bx + 64, by + bh / 2 + 1);
+  c.font = `38px ${EMOJI}`; c.textAlign = 'left'; c.fillText('🏰', bx + 16, by + bh / 2 + 2);
+  c.font = `900 34px ${FONT}`; c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,0.75)';
+  const nm = fitText(c, `${settings.streamerName}'IN KALESİ`, 580);
+  c.strokeText(nm, bx + 68, by + bh / 2 + 1); c.fillStyle = '#fff'; c.fillText(nm, bx + 68, by + bh / 2 + 1);
   c.textAlign = 'right';
   const hpText = `${fmt(cs.hp)} / ${fmt(cs.max)}`;
-  c.strokeText(hpText, bx + bw - 18, by + bh / 2 + 1); c.fillText(hpText, bx + bw - 18, by + bh / 2 + 1);
+  c.strokeText(hpText, bx + bw - 20, by + bh / 2 + 1); c.fillText(hpText, bx + bw - 20, by + bh / 2 + 1);
   c.restore();
 
-  // ---- Takım güç barı (halat çekme, y=342..384)
-  const ty = 342, tw = 1032, th = 42, tx = 24;
+  // ---- Takım güç barı (halat çekme, y=310..358)
+  const ty = 310, tw = 1040, th = 48, tx = 20;
   const tot = G.power.def + G.power.atk;
   const ratio = tot > 0 ? G.power.def / tot : 0.5;
   G.tugVis = G.tugVis == null ? ratio : lerp(G.tugVis, ratio, 0.08);
   c.save();
-  c.fillStyle = 'rgba(0,0,0,0.58)'; rr(c, tx - 4, ty - 4, tw + 8, th + 8, 25); c.fill();
-  c.save(); rr(c, tx, ty, tw, th, 21); c.clip();
+  c.fillStyle = 'rgba(0,0,0,0.58)'; rr(c, tx - 4, ty - 4, tw + 8, th + 8, 28); c.fill();
+  c.save(); rr(c, tx, ty, tw, th, 24); c.clip();
   let g = c.createLinearGradient(tx, 0, tx + tw * G.tugVis, 0); g.addColorStop(0, TEAM.def.color2); g.addColorStop(1, TEAM.def.color);
   c.fillStyle = g; c.fillRect(tx, ty, tw * G.tugVis, th);
   g = c.createLinearGradient(tx + tw * G.tugVis, 0, tx + tw, 0); g.addColorStop(0, TEAM.atk.color); g.addColorStop(1, TEAM.atk.color2);
@@ -1697,49 +1697,49 @@ function drawHUD(c) {
   c.restore();
   const mx = tx + tw * G.tugVis;
   c.save(); c.translate(mx, ty + th / 2);
-  c.fillStyle = '#fff'; c.shadowColor = '#fff'; c.shadowBlur = 16; c.beginPath(); c.arc(0, 0, 16, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
-  c.font = `20px ${EMOJI}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('⚔️', 0, 1);
+  c.fillStyle = '#fff'; c.shadowColor = '#fff'; c.shadowBlur = 16; c.beginPath(); c.arc(0, 0, 19, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
+  c.font = `23px ${EMOJI}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('⚔️', 0, 1);
   c.restore();
-  c.font = `900 22px ${FONT}`; c.textBaseline = 'middle'; c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,0.65)';
+  c.font = `900 25px ${FONT}`; c.textBaseline = 'middle'; c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,0.65)';
   c.textAlign = 'left'; let txt = `🛡️ KORU (${G.members.def}) ${fmt(G.power.def)}💎`;
-  c.strokeText(txt, tx + 16, ty + th / 2 + 1); c.fillStyle = '#fff'; c.fillText(txt, tx + 16, ty + th / 2 + 1);
+  c.strokeText(txt, tx + 18, ty + th / 2 + 1); c.fillStyle = '#fff'; c.fillText(txt, tx + 18, ty + th / 2 + 1);
   c.textAlign = 'right'; txt = `${fmt(G.power.atk)}💎 (${G.members.atk}) YIK 💀`;
-  c.strokeText(txt, tx + tw - 16, ty + th / 2 + 1); c.fillText(txt, tx + tw - 16, ty + th / 2 + 1);
+  c.strokeText(txt, tx + tw - 18, ty + th / 2 + 1); c.fillText(txt, tx + tw - 18, ty + th / 2 + 1);
   c.restore();
 
   drawBottomPanel(c);
-  // Dinamik Kombo / Boss / Şampiyon çubuğu (y=390..422, savaş alanı üzerinde)
+  // Dinamik Kombo / Boss / Şampiyon çubuğu (y=366..400)
   const barX = FIELD_CX;
   if (G.combo.timer > 0 && G.combo.count >= 2) {
     const pct = clamp(G.combo.timer / G.combo.maxT, 0, 1);
     const mult = G.combo.count >= 20 ? '3x GÜÇ!' : G.combo.count >= 8 ? '2x GÜÇ!' : 'KOMBO!';
     c.save();
-    c.fillStyle = 'rgba(15,10,30,0.9)'; rr(c, barX - 210, 390, 420, 32, 16); c.fill();
-    c.fillStyle = G.combo.count >= 8 ? '#ff9f1c' : '#ffd23f'; rr(c, barX - 206, 393, Math.max(24, 412 * pct), 26, 13); c.fill();
-    c.font = `900 17px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = 'rgba(15,10,30,0.9)'; rr(c, barX - 220, 366, 440, 34, 17); c.fill();
+    c.fillStyle = G.combo.count >= 8 ? '#ff9f1c' : '#ffd23f'; rr(c, barX - 216, 369, Math.max(24, 432 * pct), 28, 14); c.fill();
+    c.font = `900 19px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.lineWidth = 4; c.strokeStyle = '#000';
     const ct = `🔥 ${G.combo.count}x KOMBO • ${mult}`;
-    c.strokeText(ct, barX, 407); c.fillStyle = '#fff'; c.fillText(ct, barX, 407);
+    c.strokeText(ct, barX, 384); c.fillStyle = '#fff'; c.fillText(ct, barX, 384);
     c.restore();
   } else {
     const activeBoss = G.units.find((u) => !u.dead && u.kind === 'boss');
     if (activeBoss) {
       const bp = clamp(activeBoss.hp / activeBoss.maxHp, 0, 1);
       c.save();
-      c.fillStyle = 'rgba(20,0,10,0.9)'; rr(c, barX - 230, 390, 460, 32, 16); c.fill();
-      c.fillStyle = '#e11d48'; rr(c, barX - 226, 393, Math.max(20, 452 * bp), 26, 13); c.fill();
-      c.strokeStyle = '#fda4af'; c.lineWidth = 2; rr(c, barX - 230, 390, 460, 32, 16); c.stroke();
-      c.font = `900 17px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillStyle = '#fff'; c.fillText(`👹 İBLİS LORDU: ${fmt(activeBoss.hp)} / ${fmt(activeBoss.maxHp)}`, barX, 407);
+      c.fillStyle = 'rgba(20,0,10,0.9)'; rr(c, barX - 240, 366, 480, 34, 17); c.fill();
+      c.fillStyle = '#e11d48'; rr(c, barX - 236, 369, Math.max(20, 472 * bp), 28, 14); c.fill();
+      c.strokeStyle = '#fda4af'; c.lineWidth = 2; rr(c, barX - 240, 366, 480, 34, 17); c.stroke();
+      c.font = `900 19px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = '#fff'; c.fillText(`👹 İBLİS LORDU: ${fmt(activeBoss.hp)} / ${fmt(activeBoss.maxHp)}`, barX, 384);
       c.restore();
     } else if (G.lastChamp && G.lastChamp.user) {
       c.save();
-      c.font = `800 18px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = `800 19px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
       const ctxt = `👑 SON TURUN ŞAMPİYONU: ${fitText(c, G.lastChamp.user.nickname, 260)}`;
-      const w = Math.min(460, c.measureText(ctxt).width + 38);
-      c.fillStyle = 'rgba(20,16,42,0.88)'; rr(c, barX - w / 2, 391, w, 30, 15); c.fill();
+      const w = Math.min(480, c.measureText(ctxt).width + 42);
+      c.fillStyle = 'rgba(20,16,42,0.88)'; rr(c, barX - w / 2, 367, w, 32, 16); c.fill();
       c.strokeStyle = '#ffd23f'; c.lineWidth = 1.8; c.stroke();
-      c.fillStyle = '#ffe28a'; c.fillText(ctxt, barX, 407);
+      c.fillStyle = '#ffe28a'; c.fillText(ctxt, barX, 384);
       c.restore();
     }
   }
@@ -1749,27 +1749,27 @@ function drawHUD(c) {
 
 function drawBottomPanel(c) {
   c.save();
-  // Yorum CTA barı (y=1256..1310, TikTok alt sohbet kutusunun hemen üstünde)
-  const ctaY = 1256;
-  glassPanel(c, 24, ctaY, 1032, 54, 16, 'rgba(233,196,90,0.75)');
+  // Yorum CTA barı (y=1468..1532, TikTok alt sohbet kutusunun hemen üstünde)
+  const ctaY = 1468;
+  glassPanel(c, 20, ctaY, 1040, 64, 18, 'rgba(233,196,90,0.8)');
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = `900 32px ${FONT}`;
+  c.font = `900 35px ${FONT}`;
   const blink = 0.8 + 0.2 * Math.sin(G.time * 4);
   c.globalAlpha = blink;
-  c.fillStyle = '#fff'; c.fillText('💬 YORUMA YAZ:', 205, ctaY + 28);
-  c.fillStyle = TEAM.def.color; c.fillText('1 = KORU 🛡️', 530, ctaY + 28);
-  c.fillStyle = '#ffffff66'; c.fillText('|', 700, ctaY + 28);
-  c.fillStyle = TEAM.atk.color; c.fillText('2 = YIK 💀', 875, ctaY + 28);
+  c.fillStyle = '#fff'; c.fillText('💬 YORUMA YAZ:', 210, ctaY + 33);
+  c.fillStyle = TEAM.def.color; c.fillText('1 = KORU 🛡️', 535, ctaY + 33);
+  c.fillStyle = '#ffffff66'; c.fillText('|', 705, ctaY + 33);
+  c.fillStyle = TEAM.atk.color; c.fillText('2 = YIK 💀', 880, ctaY + 33);
   c.globalAlpha = 1;
 
-  // Liderlik tabloları (y=1320..1475, tekrar eden küçük hediye kartları yok)
-  const ly = 1320;
-  drawLeaderboard(c, 24, ly, 508, 155, 'def');
-  drawLeaderboard(c, 548, ly, 508, 155, 'atk');
+  // Liderlik tabloları (y=1544..1716)
+  const ly = 1544;
+  drawLeaderboard(c, 20, ly, 512, 172, 'def');
+  drawLeaderboard(c, 548, ly, 512, 172, 'atk');
 
-  // Alt sessiz not (y=1504, TikTok yorum alanı temiz bırakılır)
-  c.font = `700 20px ${FONT}`; c.fillStyle = 'rgba(212,206,240,0.55)';
-  c.fillText('🎯 Ekrana tıkla = Ok at  •  Takımsız hediyeler = KORU', 540, 1504);
+  // Alt sessiz not (y=1742)
+  c.font = `700 21px ${FONT}`; c.fillStyle = 'rgba(212,206,240,0.62)';
+  c.fillText('🎯 Ekrana tıkla = Ok at  •  Takımsız hediyeler = KORU', 540, 1742);
   c.restore();
 }
 
@@ -1785,50 +1785,50 @@ function drawLeaderboard(c, x, y, w, h, team) {
   c.fillStyle = g; rr(c, x, y, w, h, 14); c.fill();
   c.strokeStyle = T.color; c.lineWidth = 2; c.stroke();
   c.textBaseline = 'middle'; c.textAlign = 'left';
-  c.font = `900 21px ${FONT}`; c.fillStyle = T.color;
-  c.fillText(fitText(c, `${T.icon} EN İYİ ${T.name}`, w - 26), x + 14, y + 20);
+  c.font = `900 22px ${FONT}`; c.fillStyle = T.color;
+  c.fillText(fitText(c, `${T.icon} EN İYİ ${T.name}`, w - 26), x + 14, y + 21);
   const list = topOf(team, 3);
-  const rowH = (h - 40) / 3;
+  const rowH = (h - 42) / 3;
   const medals = ['🥇', '🥈', '🥉'];
   for (let i = 0; i < 3; i++) {
-    const ry = y + 40 + i * rowH + rowH / 2;
-    c.font = `24px ${EMOJI}`; c.fillText(medals[i], x + 10, ry);
+    const ry = y + 42 + i * rowH + rowH / 2;
+    c.font = `25px ${EMOJI}`; c.fillText(medals[i], x + 10, ry);
     if (list[i]) {
-      drawAvatar(c, list[i].user, x + 64, ry, 16, T.color);
-      c.font = `800 20px ${FONT}`; c.fillStyle = '#fff';
-      c.fillText(fitText(c, list[i].user.nickname, Math.max(90, w - 175)), x + 88, ry + 1);
+      drawAvatar(c, list[i].user, x + 66, ry, 17, T.color);
+      c.font = `800 21px ${FONT}`; c.fillStyle = '#fff';
+      c.fillText(fitText(c, list[i].user.nickname, Math.max(90, w - 180)), x + 91, ry + 1);
       c.textAlign = 'right'; c.fillStyle = '#ffe28a'; c.fillText(`${fmt(list[i].pts)} 💎`, x + w - 14, ry + 1); c.textAlign = 'left';
     } else {
-      c.font = `italic 600 18px ${FONT}`; c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillText(fitText(c, 'Burası senin olabilir!', w - 65), x + 50, ry + 1);
+      c.font = `italic 600 19px ${FONT}`; c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillText(fitText(c, 'Burası senin olabilir!', w - 65), x + 52, ry + 1);
     }
   }
   c.restore();
 }
 
 function drawToasts(c) {
-  let y = 454;
+  let y = 492;
   for (let i = 0; i < G.toasts.length; i++) {
     const t = G.toasts[i];
     const T = TEAM[t.team];
     const inT = Math.min(1, t.t / 0.25), outT = Math.min(1, t.life / 0.4);
-    const slide = (1 - easeOutBack(inT)) * -400;
+    const slide = (1 - easeOutBack(inT)) * -420;
     c.save();
     c.globalAlpha = outT;
-    const textMax = 278;
-    c.font = `800 19px ${FONT}`;
+    const textMax = 300;
+    c.font = `800 20px ${FONT}`;
     const nameW = Math.min(textMax, c.measureText(t.user.nickname).width);
-    c.font = `700 17px ${FONT}`;
+    c.font = `700 18px ${FONT}`;
     const text = fitText(c, t.text, textMax);
-    const w = Math.min(360, Math.max(nameW, c.measureText(text).width) + 78), h = 58, x = 16 + slide;
+    const w = Math.min(390, Math.max(nameW, c.measureText(text).width) + 80), h = 62, x = 16 + slide;
     const g = c.createLinearGradient(x, 0, x + w, 0);
     g.addColorStop(0, team2rgba(t.team, 0.92)); g.addColorStop(1, 'rgba(12,12,30,0.82)');
-    c.fillStyle = g; rr(c, x, y, w, h, 24); c.fill();
+    c.fillStyle = g; rr(c, x, y, w, h, 26); c.fill();
     c.strokeStyle = T.color; c.lineWidth = 2; c.stroke();
-    drawAvatar(c, t.user, x + 29, y + 29, 21, '#fff');
+    drawAvatar(c, t.user, x + 31, y + 31, 22, '#fff');
     c.textAlign = 'left'; c.textBaseline = 'middle';
-    c.font = `800 19px ${FONT}`; c.fillStyle = '#fff';
-    c.fillText(fitText(c, t.user.nickname, textMax), x + 58, y + 19);
-    c.font = `700 17px ${FONT}`; c.fillStyle = '#ffe9a8'; c.fillText(text, x + 58, y + 40);
+    c.font = `800 20px ${FONT}`; c.fillStyle = '#fff';
+    c.fillText(fitText(c, t.user.nickname, textMax), x + 62, y + 21);
+    c.font = `700 18px ${FONT}`; c.fillStyle = '#ffe9a8'; c.fillText(text, x + 62, y + 43);
     c.restore();
     y += h + 8;
   }
@@ -1844,14 +1844,14 @@ function drawBanner(c) {
   else if (G.phase === 'battle' && pct < 0.3) { text = '⚠️ KALE TEHLİKEDE! Hediye at, kaleyi kurtar! ⚠️'; color = '#ff4757'; }
   if (!text) return;
   const cx = FIELD_CX;
-  const maxW = 940;
+  const maxW = 960;
   const a = banner && banner.life > 0 ? Math.min(1, banner.life * 2, (banner.max - banner.life) * 4) : 0.75 + 0.25 * Math.sin(G.time * 6);
   c.save(); c.globalAlpha = a;
-  c.font = `900 26px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  const w = Math.min(maxW, c.measureText(text).width + 50);
-  c.fillStyle = 'rgba(0,0,0,0.68)'; rr(c, cx - w / 2, 745 - 26, w, 52, 26); c.fill();
+  c.font = `900 28px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const w = Math.min(maxW, c.measureText(text).width + 54);
+  c.fillStyle = 'rgba(0,0,0,0.68)'; rr(c, cx - w / 2, 775 - 28, w, 56, 28); c.fill();
   c.strokeStyle = color; c.lineWidth = 3; c.stroke();
-  c.fillStyle = color; c.fillText(fitText(c, text, maxW - 36), cx, 746);
+  c.fillStyle = color; c.fillText(fitText(c, text, maxW - 36), cx, 776);
   c.restore();
 }
 
@@ -1867,7 +1867,7 @@ function drawSplashes(c, dt) {
   const a = Math.min(1, s.life / 0.4);
   const cx = FIELD_CX;
   c.save(); c.globalAlpha = a;
-  c.translate(cx, 690); c.scale(sc, sc);
+  c.translate(cx, 740); c.scale(sc, sc);
   const g = c.createRadialGradient(0, 0, 10, 0, 0, 440);
   g.addColorStop(0, 'rgba(0,0,0,0.62)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   c.fillStyle = g; c.fillRect(-480, -240, 960, 480);
@@ -1886,25 +1886,25 @@ function drawPhaseOverlay(c) {
     const n = Math.max(1, 3 - Math.floor(G.phaseT));
     const t = G.phaseT % 1;
     c.save();
-    c.fillStyle = 'rgba(0,0,10,0.34)'; c.fillRect(0, 420, W, 830);
+    c.fillStyle = 'rgba(0,0,10,0.34)'; c.fillRect(0, 400, W, 1065);
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = `900 50px ${FONT_B}`; c.lineWidth = 9; c.strokeStyle = '#000';
+    c.font = `900 54px ${FONT_B}`; c.lineWidth = 9; c.strokeStyle = '#000';
     const title = `${G.round}. TUR`;
-    c.strokeText(title, cx, 610); c.fillStyle = '#ffe28a'; c.fillText(title, cx, 610);
-    c.font = `900 ${Math.round(190 * (1.3 - t * 0.3))}px ${FONT_B}`; c.globalAlpha = 1 - t * 0.6;
-    c.strokeText(String(n), cx, 770); c.fillStyle = '#fff'; c.fillText(String(n), cx, 770);
+    c.strokeText(title, cx, 660); c.fillStyle = '#ffe28a'; c.fillText(title, cx, 660);
+    c.font = `900 ${Math.round(210 * (1.3 - t * 0.3))}px ${FONT_B}`; c.globalAlpha = 1 - t * 0.6;
+    c.strokeText(String(n), cx, 845); c.fillStyle = '#fff'; c.fillText(String(n), cx, 845);
     c.globalAlpha = 1;
-    c.font = `800 30px ${FONT}`; c.lineWidth = 6;
+    c.font = `800 32px ${FONT}`; c.lineWidth = 6;
     const sub = `Kaleyi ${Math.floor(settings.roundSeconds / 60)} dk koruyun ya da yıkın!`;
-    c.strokeText(sub, cx, 930); c.fillStyle = '#fff'; c.fillText(sub, cx, 930);
+    c.strokeText(sub, cx, 1030); c.fillStyle = '#fff'; c.fillText(sub, cx, 1030);
     c.restore();
   } else if (G.phase === 'end') {
     const win = G.lastWinner === 'def';
     const T = TEAM[G.lastWinner];
     const t = Math.min(1, G.phaseT / 0.5);
     c.save();
-    c.fillStyle = `rgba(0,0,10,${0.62 * t})`; c.fillRect(0, 0, W, 1254);
-    c.translate(540, 800); c.scale(easeOutBack(t), easeOutBack(t));
+    c.fillStyle = `rgba(0,0,10,${0.62 * t})`; c.fillRect(0, 0, W, 1465);
+    c.translate(540, 880); c.scale(easeOutBack(t), easeOutBack(t));
     c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = `104px ${EMOJI}`; c.fillText(win ? '🏰' : '💥', 0, -255);
     c.font = `900 76px ${FONT_B}`; c.lineWidth = 11; c.strokeStyle = '#000';
@@ -1929,17 +1929,19 @@ function drawPhaseOverlay(c) {
 function drawSafeZoneGuide(c) {
   c.save();
   c.fillStyle = 'rgba(255,40,60,0.22)';
-  c.fillRect(0, 0, W, 220);
-  c.fillRect(0, 1255, W, H - 1255);
+  c.fillRect(0, 0, W, 165);
+  c.fillRect(0, 1755, W, H - 1755);
   c.font = `900 26px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.fillStyle = '#ff9aa8';
-  c.fillText('⚠️ TikTok Üst Bar Alanı (Mobilde Kapanır)', 540, 110);
-  c.fillText('⚠️ TikTok Yorumlar & Hediye Alanı (Mobilde Kapanır)', 540, 1580);
+  c.fillText('⚠️ TikTok Üst Bar Alanı', 540, 82);
+  c.fillText('⚠️ TikTok Alt Yorum / Hediye Çubuğu', 540, 1838);
   c.strokeStyle = '#4ade80'; c.lineWidth = 4; c.setLineDash([16, 10]);
-  c.strokeRect(4, 220, W - 8, 1035);
+  c.strokeRect(4, 165, W - 8, 1590);
+  c.strokeStyle = 'rgba(255,215,90,0.55)'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(4, 1465); c.lineTo(W - 4, 1465); c.stroke();
   c.setLineDash([]);
-  c.fillStyle = 'rgba(74,222,128,0.9)'; c.font = `900 20px ${FONT}`;
-  c.fillText('✅ GÜVENLİ YAYIN ALANI (1080×1920)', 230, 206);
+  c.fillStyle = 'rgba(74,222,128,0.95)'; c.font = `900 20px ${FONT}`;
+  c.fillText('✅ MOBİL TIKTOK YAYIN ALANI (1080×1920)', 270, 152);
   c.restore();
 }
 
@@ -1961,8 +1963,8 @@ function drawVignette(c) {
 
 function drawConnBadge(c) {
   if (!socketOk) {
-    c.save(); c.font = `700 20px ${FONT}`; c.textAlign = 'center'; c.fillStyle = 'rgba(0,0,0,0.7)'; rr(c, FIELD_CX - 180, 392, 360, 30, 15); c.fill();
-    c.fillStyle = '#ff9a9a'; c.textBaseline = 'middle'; c.fillText('Sunucuya bağlanılıyor...', FIELD_CX, 407); c.restore();
+    c.save(); c.font = `700 20px ${FONT}`; c.textAlign = 'center'; c.fillStyle = 'rgba(0,0,0,0.7)'; rr(c, FIELD_CX - 180, 366, 360, 32, 16); c.fill();
+    c.fillStyle = '#ff9a9a'; c.textBaseline = 'middle'; c.fillText('Sunucuya bağlanılıyor...', FIELD_CX, 382); c.restore();
   }
 }
 
@@ -2009,78 +2011,31 @@ function update(dt) {
 }
 
 function drawOuterBackdrop(c) {
-  // Tüm ekranı (9:18 mobil veya 16:9 PC) siyah boşluksuz dolduran kesintisiz arka plan
   c.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
-  const hy = stageY + (SCR_HORIZON + 20) * stageScale;
-  const by1 = stageY + 1235 * stageScale;
-  const by2 = stageY + 1310 * stageScale;
-  const sky = c.createLinearGradient(0, stageY, 0, hy);
-  sky.addColorStop(0, '#070a1f'); sky.addColorStop(0.45, '#1b1446'); sky.addColorStop(0.8, '#55245e'); sky.addColorStop(1, '#a8445a');
-  c.fillStyle = sky; c.fillRect(0, 0, vw, hy + 1);
-  const gr = c.createLinearGradient(0, hy, 0, by2);
-  gr.addColorStop(0, '#2b3a2a'); gr.addColorStop(0.35, '#3c5233'); gr.addColorStop(0.75, '#4a6338'); gr.addColorStop(1, '#3a4d2c');
-  c.fillStyle = gr; c.fillRect(0, hy, vw, by2 - hy + 1);
-  const fade = c.createLinearGradient(0, by1, 0, by2);
-  fade.addColorStop(0, 'rgba(10,9,24,0)'); fade.addColorStop(1, '#0a0918');
-  c.fillStyle = fade; c.fillRect(0, by1, vw, by2 - by1 + 1);
-  const bot = c.createLinearGradient(0, by2, 0, Math.max(by2 + 1, Math.min(vh, stageY + H * stageScale)));
-  bot.addColorStop(0, '#0a0918'); bot.addColorStop(1, '#060610');
-  c.fillStyle = bot; c.fillRect(0, by2, vw, Math.max(0, vh - by2));
-}
-
-function drawWideSidebars(c) {
-  // PC / 16:9 geniş ekranlarda sol ve sağ boşluklara net bilgi kartları (tekrarsız)
-  if (stageX < 180) return;
-  c.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
-  const pad = 20, lw = Math.min(340, stageX - pad * 2);
-  const sc = lw / 320;
-  // Sol yan panel: Nasıl Oynanır + Canlı Takım & Beğeni Durumu
-  c.save();
-  c.translate(Math.max(pad, (stageX - lw) / 2), Math.max(24, vh * 0.14));
-  c.scale(sc, sc);
-  glassPanel(c, 0, 0, 320, 480, 20, 'rgba(233,196,90,0.65)');
-  c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = `900 24px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText('⚔️ NASIL OYNANIR?', 160, 36);
-  c.font = `800 19px ${FONT}`;
-  c.fillStyle = 'rgba(63,169,255,0.2)'; rr(c, 18, 66, 284, 50, 12); c.fill();
-  c.fillStyle = '#9fd4ff'; c.fillText('💬 Yoruma 1 yaz = KORU 🛡️', 160, 91);
-  c.fillStyle = 'rgba(255,74,90,0.2)'; rr(c, 18, 126, 284, 50, 12); c.fill();
-  c.fillStyle = '#ffb3bb'; c.fillText('💬 Yoruma 2 yaz = YIK 💀', 160, 151);
-  c.font = `700 16px ${FONT}`; c.fillStyle = '#d4cef0';
-  c.fillText('🎯 Ekrana tıkla = Kaleden ok at!', 160, 198);
-  c.fillText('❤️ Her 30 beğeni ekstra saldırı!', 160, 224);
-  c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(24, 248, 272, 2);
-  c.font = `900 20px ${FONT}`; c.fillStyle = '#fff'; c.fillText('CANLI TAKIM DURUMU', 160, 276);
-  c.font = `800 21px ${FONT}`;
-  c.fillStyle = TEAM.def.color; c.fillText(`🛡️ KORU: ${G.members.def} kişi • ${fmt(G.power.def)}💎`, 160, 314);
-  c.fillStyle = TEAM.atk.color; c.fillText(`💀 YIK: ${G.members.atk} kişi • ${fmt(G.power.atk)}💎`, 160, 350);
-  c.font = `800 18px ${FONT}`; c.fillStyle = '#ffb3d1';
-  c.fillText(`❤️ Toplam Beğeni: ${fmt(G.totalLikes)}`, 160, 392);
-  c.fillStyle = '#ffe28a';
-  c.fillText(`⚡ Süper Dalga: ${Math.max(G.goalAcc.def, G.goalAcc.atk)}/25`, 160, 424);
-  c.fillText(`🏰 Kale: ${fmt(G.castle.hp)} / ${fmt(G.castle.max)}`, 160, 456);
-  c.restore();
-
-  // Sağ yan panel: En İyi Oyuncular (PC izleyicileri için büyütülmüş liderlik)
-  const rx = stageX + W * stageScale + Math.max(pad, (stageX - lw) / 2);
-  c.save();
-  c.translate(rx, Math.max(24, vh * 0.14));
-  c.scale(sc, sc);
-  glassPanel(c, 0, 0, 320, 480, 20, 'rgba(233,196,90,0.65)');
-  c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = `900 23px ${FONT}`; c.fillStyle = '#ffe28a'; c.fillText('🏆 EN İYİ OYUNCULAR', 160, 34);
-  drawLeaderboard(c, 14, 62, 292, 194, 'def');
-  drawLeaderboard(c, 14, 270, 292, 194, 'atk');
-  c.restore();
+  c.fillStyle = '#050714';
+  c.fillRect(0, 0, vw, vh);
+  if (stageY > 0) {
+    const sx = Math.floor(stageX), sw = Math.ceil(W * stageScale);
+    c.fillStyle = '#070a1f';
+    c.fillRect(sx, 0, sw, Math.ceil(stageY) + 2);
+    const botStart = Math.floor(stageY + H * stageScale) - 2;
+    c.fillStyle = '#060610';
+    c.fillRect(sx, botStart, sw, Math.max(0, vh - botStart));
+  }
 }
 
 function render(dt) {
   const c = ctx;
   drawOuterBackdrop(c);
+  c.save();
+  c.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
+  c.beginPath();
+  c.rect(stageX, 0, W * stageScale, vh);
+  c.clip();
   c.setTransform(stageScale * pixelScale, 0, 0, stageScale * pixelScale, stageX * pixelScale, stageY * pixelScale);
   drawWorld(c);
 
-  // Savaş dünyası (TikTok güvenli alanına göre ölçekli ve hizalı)
+  // Savaş dünyası (TikTok dikey ekranına 1:1 ölçekte tam hizalı)
   c.save();
   if (G.shake > 0.5) c.translate(rand(-G.shake, G.shake), rand(-G.shake, G.shake));
   c.translate(WORLD_OX, WORLD_OY);
@@ -2113,9 +2068,9 @@ function render(dt) {
   if (settings.showSafeZone) drawSafeZoneGuide(c);
   if (G.paused) {
     c.save(); c.fillStyle = 'rgba(0,0,0,0.5)'; c.fillRect(0, 0, W, H);
-    c.font = `900 90px ${FONT_B}`; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('DURAKLATILDI', 540, 820); c.restore();
+    c.font = `900 90px ${FONT_B}`; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('DURAKLATILDI', 540, 920); c.restore();
   }
-  drawWideSidebars(c);
+  c.restore();
 }
 
 function frame(now) {
@@ -2183,7 +2138,7 @@ function shootAtPointer(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
   const sx = (clientX - rect.left - stageX) / stageScale;
   const sy = (clientY - rect.top - stageY) / stageScale;
-  if (sx < 0 || sx > W || sy < 410 || sy > 1250) return;
+  if (sx < 0 || sx > W || sy < 400 || sy > 1465) return;
   const wx = (sx - WORLD_OX) / WORLD_S;
   const wy = (sy - WORLD_OY) / WORLD_S;
   const now = performance.now();

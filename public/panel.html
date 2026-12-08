@@ -8,9 +8,10 @@
   :root { --bg:#0b0b1a; --card:#16162e; --card2:#1d1d3b; --gold:#ffd23f; --blue:#3fa9ff; --red:#ff4a5a; --txt:#e9e7ff; --mut:#9a97c0; }
   * { box-sizing: border-box; }
   body { margin:0; background: radial-gradient(circle at 20% 0%, #24124a, var(--bg) 55%); color:var(--txt); font-family:"Segoe UI",Arial,sans-serif; min-height:100vh; }
-  header { padding:18px 26px; display:flex; align-items:center; gap:14px; border-bottom:1px solid #ffffff14; }
+  header { padding:18px 26px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; border-bottom:1px solid #ffffff14; }
   header h1 { margin:0; font-size:24px; font-weight:900; background:linear-gradient(#fff6c8,#ffd23f,#e08a00); -webkit-background-clip:text; background-clip:text; color:transparent; letter-spacing:1px; }
-  header a { margin-left:auto; color:var(--gold); text-decoration:none; font-weight:700; border:1px solid #ffd23f66; padding:8px 14px; border-radius:10px; }
+  .hdr-actions { margin-left:auto; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  header a { color:var(--gold); text-decoration:none; font-weight:700; border:1px solid #ffd23f66; padding:8px 14px; border-radius:10px; font-size:14px; }
   main { display:grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap:18px; padding:20px 26px; }
   .card { background:linear-gradient(180deg,var(--card2),var(--card)); border:1px solid #ffffff12; border-radius:16px; padding:18px; box-shadow:0 10px 30px #0006; }
   .card h2 { margin:0 0 14px; font-size:17px; letter-spacing:.5px; color:#fff; display:flex; align-items:center; gap:8px; }
@@ -62,7 +63,10 @@
 <body>
 <header>
   <h1>⚔️ KALE KUŞATMASI — KONTROL PANELİ</h1>
-  <a href="/" target="_blank">🎮 Oyun Ekranını Aç</a>
+  <div class="hdr-actions">
+    <button class="blue" id="btnOpenMobile" type="button">📱 9:16 Mobil Pencere Aç</button>
+    <a href="/" target="_blank">🎮 Oyun Ekranını Aç</a>
+  </div>
 </header>
 <main>
   <section class="card wide">
@@ -180,8 +184,8 @@
   <section class="card">
     <h2>📺 Yayına Nasıl Eklenir?</h2>
     <ol class="muted">
-      <li><b>TikTok LIVE Studio:</b> Kaynak ekle → <b>Bağlantı (Link)</b> / Tarayıcı kaynağı → <code class="gameUrl">http://localhost:8080/</code> → boyut <b>1080 × 1920</b> → Ekrana Sığdır.</li>
-      <li><b>OBS:</b> Kaynak ekle → <b>Tarayıcı</b> → URL <code class="gameUrl">http://localhost:8080/</code>, genişlik <code>1080</code>, yükseklik <code>1920</code>. "Sesi OBS ile kontrol et" işaretlenebilir.</li>
+      <li><b>TikTok LIVE Studio (Zoom Gerektirmez!):</b> Kaynak ekle → <b>Bağlantı (Link)</b> → <code class="gameUrl">http://localhost:8080/</code> → <b>Genişlik <code>1080</code>, Yükseklik <code>1920</code></b> yap (varsayılan 1920×1080 bırakma!) → Ekrana Sığdır. Oyun tam dikey mobil boyutta cuk oturur.</li>
+      <li><b>OBS / Mobil Test:</b> Kaynak ekle → <b>Tarayıcı</b> → URL <code class="gameUrl">http://localhost:8080/</code>, genişlik <code>1080</code>, yükseklik <code>1920</code>. Kendin kontrol etmek için sağ üstten <b>📱 9:16 Mobil Pencere Aç</b> butonunu kullanabilirsin.</li>
       <li><b>Sade Oyun Ekranı:</b> Oyun ekranında hediye görselleri yer almaz; hediye bilgilendirme görsellerini yukarıdaki <i>Hediye &amp; Etkileşim Rehberi</i> tablosuna göre TikTok LIVE Studio'da istediğin köşeye kendin ekleyebilirsin.</li>
       <li><b>Hizalama Kontrolü:</b> Yukarıdaki <i>TikTok güvenli alan kılavuzu</i>nu açıp oyun ekranında üst/alt kırmızı alanlara hiçbir bilginin taşmadığını kontrol edebilirsin.</li>
       <li>Yukarıdan kullanıcı adınla <b>Bağlan</b>. Durum yeşil olunca hediyeler oyuna düşer.</li>
@@ -241,6 +245,7 @@ $('sChaos').onclick = () => {
 };
 renderTiers();
 document.querySelectorAll('.gameUrl').forEach((el) => { el.textContent = location.origin + '/'; });
+$('btnOpenMobile').onclick = () => window.open('/', 'kale_mobile', 'width=540,height=960,resizable=yes');
 const GUIDE_TEXT = [
   'KALE KUŞATMASI — HEDİYE & KOMUT REHBERİ',
   'Yoruma yaz: 1 = KORU 🛡️ | 2 = YIK 💀',
