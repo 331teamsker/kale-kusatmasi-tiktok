@@ -165,6 +165,8 @@
       <button id="cHeal">💚 Kaleyi Onar</button>
     </div>
     <div class="row" style="margin-top:10px">
+      <button id="cBossWave" style="border-color:#c94854;background:rgba(155,34,48,.34);color:#ffd0d4">🌊 Dev Dalga Gönder</button>
+      <button id="cFrenzy" style="border-color:#d4a74a;background:rgba(166,118,22,.34);color:#ffeab0">⚡ Son 30 sn 2x Başlat</button>
       <button class="red" id="cReset">🔄 Oyunu Sıfırla</button>
     </div>
   </section>
@@ -325,6 +327,7 @@ socket.on('game-state', (g) => {
 });
 const ctl = (action) => socket.emit('game-control', { action });
 $('cPause').onclick = () => ctl('pause'); $('cNext').onclick = () => ctl('next'); $('cHeal').onclick = () => ctl('heal');
+$('cBossWave').onclick = () => ctl('bossWave'); $('cFrenzy').onclick = () => ctl('frenzy');
 $('cReset').onclick = () => { if (confirm('Oyun tamamen sıfırlansın mı?')) ctl('reset'); };
 $('btnSave').onclick = () => {
   socket.emit('game-settings', {

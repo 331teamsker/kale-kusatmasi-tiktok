@@ -51,17 +51,17 @@ export function createTextureAtlas(THREE) {
     const cr = rough.getContext('2d');
     const R = makeSeeded(101);
 
-    ca.fillStyle = '#323036';
+    ca.fillStyle = '#252328';
     ca.fillRect(0, 0, S, S);
-    cb.fillStyle = '#282828';
+    cb.fillStyle = '#202020';
     cb.fillRect(0, 0, S, S);
-    cr.fillStyle = '#efefef';
+    cr.fillStyle = '#f2f2f2';
     cr.fillRect(0, 0, S, S);
 
     const rows = 8;
     const rowH = S / rows;
-    const palette = ['#8f8b83', '#7f7c76', '#9a9387', '#74726e', '#86827a'];
-    const gap = 4;
+    const palette = ['#9d978c', '#88837b', '#a89f90', '#7c7872', '#938b7d'];
+    const gap = 4.5;
 
     for (let r = 0; r < rows; r++) {
       const y = r * rowH;
@@ -71,19 +71,19 @@ export function createTextureAtlas(THREE) {
         const bw = S / cols;
         const x = i * bw + offset;
         const base = palette[Math.floor(R() * palette.length)];
-        const jitter = Math.round((R() - 0.5) * 18);
+        const jitter = Math.round((R() - 0.5) * 24);
 
         // Taş gövdesi
         ca.fillStyle = adjustHex(base, jitter);
         ca.fillRect(x + gap, y + gap, bw - gap * 2, rowH - gap * 2);
 
         // Üst/sol güneş ışığı pahı & alt/sağ derin gölge pahı
-        ca.fillStyle = 'rgba(255,248,232,0.16)';
-        ca.fillRect(x + gap, y + gap, bw - gap * 2, 4);
-        ca.fillRect(x + gap, y + gap, 4, rowH - gap * 2);
-        ca.fillStyle = 'rgba(18,16,22,0.28)';
-        ca.fillRect(x + gap, y + rowH - gap - 4, bw - gap * 2, 4);
-        ca.fillRect(x + bw - gap - 4, y + gap, 4, rowH - gap * 2);
+        ca.fillStyle = 'rgba(255,248,228,0.22)';
+        ca.fillRect(x + gap, y + gap, bw - gap * 2, 5);
+        ca.fillRect(x + gap, y + gap, 5, rowH - gap * 2);
+        ca.fillStyle = 'rgba(14,12,18,0.36)';
+        ca.fillRect(x + gap, y + rowH - gap - 5, bw - gap * 2, 5);
+        ca.fillRect(x + bw - gap - 5, y + gap, 5, rowH - gap * 2);
 
         // Yüzey mineral dokusu
         for (let d = 0; d < 28; d++) {
@@ -373,17 +373,17 @@ export function createTextureAtlas(THREE) {
     const cb = b.getContext('2d');
     const R = makeSeeded(606);
 
-    ca.fillStyle = '#445e36';
+    ca.fillStyle = '#4a683a';
     ca.fillRect(0, 0, S, S);
     cb.fillStyle = '#808080';
     cb.fillRect(0, 0, S, S);
 
-    // Geniş yosun & toprak lekeleri
-    for (let i = 0; i < 160; i++) {
+    // Geniş yosun, sıcak güneş & toprak lekeleri
+    for (let i = 0; i < 190; i++) {
       const x = R() * S;
       const y = R() * S;
-      const rad = 18 + R() * 48;
-      const tone = R() < 0.35 ? 'rgba(46,66,38,0.32)' : R() < 0.7 ? 'rgba(78,101,56,0.28)' : 'rgba(92,86,58,0.18)';
+      const rad = 18 + R() * 52;
+      const tone = R() < 0.3 ? 'rgba(50,72,40,0.34)' : R() < 0.68 ? 'rgba(92,122,64,0.28)' : 'rgba(108,96,62,0.20)';
       const g = ca.createRadialGradient(x, y, 2, x, y, rad);
       g.addColorStop(0, tone);
       g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -393,12 +393,12 @@ export function createTextureAtlas(THREE) {
       ca.fill();
     }
 
-    // İnce boyanmış çimen darbeleri
-    for (let i = 0; i < 1800; i++) {
+    // İnce boyanmış çimen darbeleri & küçük yayla çiçekleri
+    for (let i = 0; i < 2000; i++) {
       const x = R() * S;
       const y = R() * S;
       const h = 4 + R() * 9;
-      ca.strokeStyle = R() < 0.55 ? 'rgba(110,136,72,0.42)' : 'rgba(38,54,28,0.42)';
+      ca.strokeStyle = R() < 0.55 ? 'rgba(126,154,82,0.44)' : 'rgba(42,60,30,0.42)';
       ca.lineWidth = 1 + R() * 1.4;
       ca.beginPath();
       ca.moveTo(x, y);
@@ -412,6 +412,11 @@ export function createTextureAtlas(THREE) {
       cb.moveTo(x, y);
       cb.lineTo(x + (R() - 0.5) * 4, y - h * 0.8);
       cb.stroke();
+    }
+    for (let f = 0; f < 42; f++) {
+      const fx = R() * S, fy = R() * S;
+      ca.fillStyle = R() < 0.65 ? 'rgba(245,232,165,0.65)' : 'rgba(255,250,235,0.6)';
+      ca.beginPath(); ca.arc(fx, fy, 1.5 + R() * 1.5, 0, Math.PI * 2); ca.fill();
     }
 
     return {
@@ -650,6 +655,101 @@ export function createTextureAtlas(THREE) {
     return toTex(c, { srgb: true, clampEdge: true });
   }
 
+  // 12) Dikey Hanedan Kumaş Sancağı (Kale kuleleri & sur duvarları için)
+  function buildTapestry(primary, accent) {
+    const W = 256, H = 512;
+    const c = makeCanvas(W, H);
+    const ctx = c.getContext('2d');
+    const R = makeSeeded(primary === '#1d4da6' ? 1201 : 1202);
+
+    const bg = ctx.createLinearGradient(0, 0, W, 0);
+    bg.addColorStop(0, adjustHex(primary, -28));
+    bg.addColorStop(0.5, primary);
+    bg.addColorStop(1, adjustHex(primary, -34));
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Kumaş dokuma çizgileri
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = 2;
+    for (let y = 0; y < H; y += 6) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+    for (let x = 0; x < W; x += 12) {
+      ctx.strokeStyle = R() < 0.5 ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.04)';
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+
+    // Altın bordür çerçevesi
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 12;
+    ctx.strokeRect(14, 14, W - 28, H - 54);
+
+    // Orta kalkan / kraliyet tacı amblemi
+    ctx.save();
+    ctx.translate(W / 2, H * 0.38);
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(-48, -42); ctx.lineTo(48, -42); ctx.lineTo(48, 8);
+    ctx.quadraticCurveTo(44, 54, 0, 74); ctx.quadraticCurveTo(-44, 54, -48, 8); ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = primary;
+    ctx.beginPath();
+    ctx.moveTo(-36, -30); ctx.lineTo(36, -30); ctx.lineTo(36, 6);
+    ctx.quadraticCurveTo(32, 42, 0, 58); ctx.quadraticCurveTo(-32, 42, -36, 6); ctx.closePath();
+    ctx.fill();
+    // Taç motifi
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(-26, 20); ctx.lineTo(-28, -12); ctx.lineTo(-10, 4);
+    ctx.lineTo(0, -18); ctx.lineTo(10, 4); ctx.lineTo(28, -12); ctx.lineTo(26, 20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Alt kırlangıç kuyruğu şeridi (V kesim süsü)
+    ctx.fillStyle = accent;
+    ctx.fillRect(14, H - 86, W - 28, 14);
+
+    return toTex(c, { srgb: true, clampEdge: true });
+  }
+
+  // 13) Volkanik Lav Çatlağı (İblis Lordu & Karanlık Geçit kaidesi için)
+  function buildLavaCrack() {
+    const S = 256;
+    const a = makeCanvas(S, S);
+    const e = makeCanvas(S, S);
+    const ca = a.getContext('2d');
+    const ce = e.getContext('2d');
+    const R = makeSeeded(1313);
+
+    ca.fillStyle = '#1b1116'; ca.fillRect(0, 0, S, S);
+    ce.fillStyle = '#000000'; ce.fillRect(0, 0, S, S);
+
+    for (let i = 0; i < 16; i++) {
+      let x = R() * S, y = R() * S;
+      ce.strokeStyle = R() < 0.45 ? '#ffae38' : '#ff4518';
+      ce.lineWidth = 2.5 + R() * 3.5;
+      ce.lineCap = 'round';
+      ca.strokeStyle = '#ff6520';
+      ca.lineWidth = ce.lineWidth;
+      const draw = (c) => {
+        c.beginPath(); c.moveTo(x, y);
+        let cx = x, cy = y;
+        for (let k = 0; k < 5; k++) {
+          cx += (R() - 0.5) * 48; cy += (R() - 0.5) * 48;
+          c.lineTo(cx, cy);
+        }
+        c.stroke();
+      };
+      draw(ca); draw(ce);
+    }
+    return {
+      map: toTex(a, { srgb: true }),
+      emissiveMap: toTex(e, { srgb: true }),
+    };
+  }
+
   return {
     stoneWall: buildStoneWall(),
     stoneDamaged: buildStoneDamaged(),
@@ -664,6 +764,9 @@ export function createTextureAtlas(THREE) {
     dragonScalesDark: buildDragonScales(false),
     runeStone: buildRuneStone('#ffbe3d'),
     portalRune: buildRuneStone('#b558ff'),
+    tapestryBlue: buildTapestry('#1d4da6', '#e0b85a'),
+    tapestryGold: buildTapestry('#8c2030', '#e5bd60'),
+    lavaCrack: buildLavaCrack(),
     softGlow: buildSoftGlow(),
     smokePuff: buildSmokePuff(),
     spark: buildSpark(),

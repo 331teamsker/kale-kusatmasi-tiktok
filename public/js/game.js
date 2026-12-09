@@ -3,8 +3,8 @@
 //  Three.js 3D sahne + Orta Çağ HUD + TikTok LIVE mekanikleri
 // ============================================================
 import * as THREE from 'three';
-import { createScene3D } from './scene3d.js?v=11';
-import { createHUD } from './hud.js?v=11';
+import { createScene3D } from './scene3d.js?v=12';
+import { createHUD } from './hud.js?v=12';
 
 // ------------------------------------------------------------
 //  Sabitler & Kurallar
@@ -156,6 +156,9 @@ const G = {
   likeAcc: { def: 0, atk: 0 },
   likeMega: { def: 0, atk: 0 },
   goalAcc: { def: 0, atk: 0 },
+  throne: { def: null, atk: null },
+  streak: { team: null, count: 0 },
+  nextBossT: 40, bossWarned: false, frenzyDone: false, overtime: false,
   combo: { count: 0, timer: 0, maxT: 8 },
   totalLikes: 0,
   wins: { def: 0, atk: 0 },
@@ -185,6 +188,8 @@ function startRound() {
   G.phase = 'intro'; G.phaseT = 0;
   G.passiveT = 4; G.waveT = 16;
   G.goalAcc = { def: 0, atk: 0 };
+  G.throne = { def: null, atk: null };
+  G.nextBossT = 40; G.bossWarned = false; G.frenzyDone = false; G.overtime = false;
   G.mvp = null;
 }
 
@@ -199,6 +204,8 @@ function endRound(winner) {
   if (G.phase !== 'battle') return;
   G.phase = 'end'; G.phaseT = 0; G.lastWinner = winner;
   G.wins[winner]++;
+  if (G.streak.team === winner) G.streak.count++;
+  else G.streak = { team: winner, count: 1 };
   let best = null;
   for (const [id, pts] of G.roundScore[winner]) if (!best || pts > best.pts) best = { id, pts };
   G.mvp = best ? { user: G.users.get(best.id), pts: best.pts, team: winner } : null;
@@ -219,9 +226,22 @@ function addScore(user, team, pts) {
   G.members.def = G.supporters.def.size;
   G.members.atk = G.supporters.atk.size;
   const m = G.roundScore[team];
-  m.set(user.id, (m.get(user.id) || 0) + pts);
+  const newPts = (m.get(user.id) || 0) + pts;
+  m.set(user.id, newPts);
   G.sessionScore.set(user.id, (G.sessionScore.get(user.id) || 0) + pts);
   G.power[team] += pts;
+
+  const prev = G.throne[team];
+  if (!prev || newPts > prev.pts) {
+    G.throne[team] = { user, pts: newPts };
+    if (prev && prev.user && prev.user.id !== user.id) {
+      const role = team === 'def' ? 'KALE KRALI' : 'KUŞATMA LORDU';
+      SFX.throneSteal();
+      addToast(user, team, `TAHTI ELE GEÇİRDİ! (${role})`, null, 4.5);
+      addBanner(`TAHT EL DEĞİŞTİRDİ! ${user.nickname} -> ${role}`, TEAM[team].color);
+      scene3d.addRing(540, team === 'def' ? WALL_Y : HORIZON + 40, 0.4, 4.5, TEAM[team].color, 0.8);
+    }
+  }
 }
 
 // ------------------------------------------------------------
@@ -327,7 +347,7 @@ function healCastle(amount, fx = true) {
 
 function addFloater(x, y, text, color, size = 28, alt = 55) {
   if (G.floaters.length > 80) G.floaters.shift();
-  G.floaters.push({ x, y, text, color, size, alt, life: 1.3, max: 1.3 });
+  G.floaters.push({ x: x + rand(-18, 18), y, text, color, size, alt: alt + rand(-10, 16), life: 1.3, max: 1.3 });
 }
 
 function explosion(x, y, scale = 1, color = '#ffb347', alt = 15) {
@@ -718,6 +738,19 @@ function updatePassive(dt) {
   }
 }
 
+function triggerBossWave() {
+  if (G.phase === 'end') return;
+  SFX.bossHorn();
+  addSplash('DEV DALGA BAŞLADI!', null, '#ff5c6b', 'Dev Trol, Orklar ve Goblinler saldırıyor!');
+  createUnit('troll', null);
+  for (let i = 0; i < 2; i++) after(0.2 + i * 0.25, () => createUnit('orc', null));
+  for (let i = 0; i < 3; i++) after(0.35 + i * 0.2, () => createUnit('goblin', null));
+  if (G.level >= 3) {
+    after(0.8, () => createUnit('orc', null));
+    after(1.0, () => createUnit('goblin', null));
+  }
+}
+
 // ------------------------------------------------------------
 //  Bildirimler
 // ------------------------------------------------------------
@@ -766,10 +799,12 @@ function handleEvent(evt) {
       const g = evt.gift || { diamonds: 1, name: 'Hediye' };
       const count = Math.max(1, Math.min(500, evt.count || 1));
       const { team, tier } = resolveGiftAction(g, user);
+      const prevCombo = G.combo.count;
       G.combo.count += count;
       G.combo.timer = G.combo.maxT;
       const comboMul = G.combo.count >= 20 ? 3 : G.combo.count >= 8 ? 2 : 1;
-      const frenzyMul = G.phase === 'battle' && G.timeLeft <= 30 ? 2 : 1;
+      const frenzyMul = G.phase === 'battle' && (G.timeLeft <= 30 || G.overtime) ? 2 : 1;
+      if ((prevCombo < 8 && G.combo.count >= 8) || (prevCombo < 20 && G.combo.count >= 20)) SFX.milestone();
       const effCount = Math.min(500, count * frenzyMul * (tier <= 1 ? comboMul : 1));
       G.stats.gifts += count;
       addScore(user, team, g.diamonds * count);
@@ -786,6 +821,7 @@ function handleEvent(evt) {
       G.goalAcc[team] += Math.max(1, Math.min(25, count));
       if (G.goalAcc[team] >= 25) {
         G.goalAcc[team] -= 25;
+        SFX.milestone();
         if (team === 'def') {
           queueSpawn('golem', user, 1); healCastle(G.castle.max * 0.05);
           addSplash('SÜPER DALGA!', user, TEAM.def.color, '25 Hediye Doldu -> ALTIN GOLEM!');
@@ -903,8 +939,31 @@ function update(dt, rawDt = dt) {
     G.timeLeft -= dt;
     if (G.castle.shieldT > 0) G.castle.shieldT -= dt;
     if (G.castle.holyT > 0) G.castle.holyT -= dt;
+    if (!G.frenzyDone && G.timeLeft <= 30) {
+      G.frenzyDone = true;
+      SFX.frenzy();
+      addSplash('SON 30 SANİYE!', null, '#f5cb5c', 'Tüm hediyeler artık 2x GÜÇLÜ!');
+    }
+    G.nextBossT -= dt;
+    if (G.nextBossT <= 5 && !G.bossWarned) {
+      G.bossWarned = true;
+      addBanner('DEV DALGA GELİYOR! Savunmaya geçin!', '#ff8b4a');
+    }
+    if (G.nextBossT <= 0) {
+      G.nextBossT = 45; G.bossWarned = false;
+      triggerBossWave();
+    }
     if (G.timeLeft <= 10 && Math.ceil(G.timeLeft) !== Math.ceil(G.timeLeft + dt)) SFX.tick();
-    if (G.timeLeft <= 0) { G.timeLeft = 0; endRound('def'); }
+    if (G.timeLeft <= 0) {
+      if (!G.overtime && G.castle.hp / G.castle.max < 0.22) {
+        G.overtime = true; G.timeLeft = 15;
+        SFX.frenzy();
+        addSplash('UZATMA! SON 15 SANİYE', null, '#ff9f1c', 'Son darbe şansı — 2x GÜÇ AKTİF!');
+      } else {
+        G.timeLeft = 0;
+        endRound('def');
+      }
+    }
     if (G.castle.hp / G.castle.max < 0.3) SFX.alarm();
     updatePassive(dt);
     updateTowers(dt);
@@ -957,11 +1016,13 @@ function setupSocket() {
   socket.on('game-settings', (g) => applySettings(g));
   socket.on('game-control', (cmd) => {
     if (!cmd) return;
-    if (cmd.action === 'reset') { G.level = 1; G.round = 1; G.wins = { def: 0, atk: 0 }; G.sessionScore.clear(); startRound(); }
+    if (cmd.action === 'reset') { G.level = 1; G.round = 1; G.wins = { def: 0, atk: 0 }; G.streak = { team: null, count: 0 }; G.sessionScore.clear(); startRound(); }
     else if (cmd.action === 'pause') G.paused = !G.paused;
     else if (cmd.action === 'next') { if (G.phase === 'battle') endRound(G.castle.hp / G.castle.max > 0.5 ? 'def' : 'atk'); else { G.round++; startRound(); } }
     else if (cmd.action === 'heal') healCastle(G.castle.max);
     else if (cmd.action === 'clearTeams') { G.supporters.def.clear(); G.supporters.atk.clear(); G.likeTeams.clear(); G.members = { def: 0, atk: 0 }; }
+    else if (cmd.action === 'bossWave') triggerBossWave();
+    else if (cmd.action === 'frenzy') { if (G.phase === 'battle') G.timeLeft = Math.min(G.timeLeft, 30); }
   });
   setInterval(() => {
     if (!socketOk) return;

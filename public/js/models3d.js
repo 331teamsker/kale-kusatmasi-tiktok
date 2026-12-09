@@ -65,6 +65,23 @@ export function createModelLibrary(THREE, tex) {
     return g;
   }
 
+  function makeDoubleAxeHeadGeo() {
+    const s = new THREE.Shape();
+    s.moveTo(-0.34, -0.32);
+    s.quadraticCurveTo(-0.14, -0.14, -0.03, -0.09);
+    s.lineTo(0.03, -0.09);
+    s.quadraticCurveTo(0.14, -0.14, 0.34, -0.32);
+    s.quadraticCurveTo(0.46, 0.0, 0.34, 0.34);
+    s.quadraticCurveTo(0.14, 0.16, 0.03, 0.1);
+    s.lineTo(-0.03, 0.1);
+    s.quadraticCurveTo(-0.14, 0.16, -0.34, 0.34);
+    s.quadraticCurveTo(-0.46, 0.0, -0.34, -0.32);
+    s.closePath();
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.018, bevelSize: 0.014, bevelSegments: 1 });
+    g.translate(0, 0, -0.025);
+    return g;
+  }
+
   function makeScytheBladeGeo() {
     const s = new THREE.Shape();
     s.moveTo(0, 0);
@@ -159,21 +176,21 @@ export function createModelLibrary(THREE, tex) {
     golemStone: std({ color: 0x9b8e73, map: tex.runeStone.map, emissive: 0xffb830, emissiveMap: tex.runeStone.emissiveMap, emissiveIntensity: 1.15, roughness: 0.85, flatShading: true }),
     golemCore: std({ color: 0xffdf78, emissive: 0xffb830, emissiveIntensity: 2.0, roughness: 0.2 }),
 
-    demonArmor: std({ color: 0x24121b, metalness: 0.55, roughness: 0.4 }),
-    demonMagma: std({ color: 0xff6a1a, emissive: 0xff4500, emissiveIntensity: 2.1, roughness: 0.25 }),
-    demonWing: std({ color: 0x3f0c1d, roughness: 0.68, transparent: true, opacity: 0.9, side: THREE.DoubleSide }),
+    demonArmor: std({ color: 0x26101b, map: tex.lavaCrack.map, emissive: 0xff4511, emissiveMap: tex.lavaCrack.emissiveMap, emissiveIntensity: 1.45, metalness: 0.55, roughness: 0.38 }),
+    demonMagma: std({ color: 0xff7b24, emissive: 0xff4800, emissiveIntensity: 2.3, roughness: 0.22 }),
+    demonWing: std({ color: 0x450d20, roughness: 0.65, transparent: true, opacity: 0.92, side: THREE.DoubleSide }),
 
-    goldDragon: std({ color: 0xf0be4a, map: tex.dragonScalesGold.map, bumpMap: tex.dragonScalesGold.bumpMap, bumpScale: 0.05, metalness: 0.58, roughness: 0.34 }),
-    goldBelly: std({ color: 0xf7df94, roughness: 0.5 }),
-    goldWingMem: std({ color: 0xffb838, emissive: 0x8a4808, emissiveIntensity: 0.35, roughness: 0.45, transparent: true, opacity: 0.82, side: THREE.DoubleSide }),
+    goldDragon: std({ color: 0xf4c44e, map: tex.dragonScalesGold.map, bumpMap: tex.dragonScalesGold.bumpMap, bumpScale: 0.05, metalness: 0.62, roughness: 0.32 }),
+    goldBelly: std({ color: 0xfae49d, roughness: 0.48 }),
+    goldWingMem: std({ color: 0xffbe3d, emissive: 0x99520a, emissiveIntensity: 0.4, roughness: 0.44, transparent: true, opacity: 0.84, side: THREE.DoubleSide }),
 
-    darkDragon: std({ color: 0x2c1b3d, map: tex.dragonScalesDark.map, bumpMap: tex.dragonScalesDark.bumpMap, bumpScale: 0.05, metalness: 0.45, roughness: 0.42 }),
-    darkBelly: std({ color: 0x5c3673, roughness: 0.58 }),
-    darkWingMem: std({ color: 0x4b1236, emissive: 0x2a0522, emissiveIntensity: 0.4, roughness: 0.52, transparent: true, opacity: 0.88, side: THREE.DoubleSide }),
+    darkDragon: std({ color: 0x331d47, map: tex.dragonScalesDark.map, bumpMap: tex.dragonScalesDark.bumpMap, bumpScale: 0.05, metalness: 0.48, roughness: 0.4 }),
+    darkBelly: std({ color: 0x6b3e85, roughness: 0.54 }),
+    darkWingMem: std({ color: 0x56153e, emissive: 0x38082b, emissiveIntensity: 0.45, roughness: 0.5, transparent: true, opacity: 0.9, side: THREE.DoubleSide }),
 
-    eyeAmber: std({ color: 0xffe44d, emissive: 0xffbb00, emissiveIntensity: 1.6 }),
-    eyeRed: std({ color: 0xff4545, emissive: 0xff1e1e, emissiveIntensity: 1.9 }),
-    eyeBlue: std({ color: 0x5ec6ff, emissive: 0x1ea4ff, emissiveIntensity: 1.9 }),
+    eyeAmber: std({ color: 0xffe44d, emissive: 0xffbb00, emissiveIntensity: 1.7 }),
+    eyeRed: std({ color: 0xff4545, emissive: 0xff1e1e, emissiveIntensity: 2.0 }),
+    eyeBlue: std({ color: 0x5ec6ff, emissive: 0x1ea4ff, emissiveIntensity: 2.0 }),
     eyeDark: std({ color: 0x191a20, roughness: 0.25 }),
 
     slashBlue: new THREE.MeshBasicMaterial({ color: 0x8cd2ff, transparent: true, opacity: 0.72, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }),
@@ -181,7 +198,9 @@ export function createModelLibrary(THREE, tex) {
 
     ringDef: new THREE.MeshBasicMaterial({ color: 0x4ea6ff, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false }),
     ringAtk: new THREE.MeshBasicMaterial({ color: 0xff4c5b, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false }),
-    bossRuneRing: new THREE.MeshBasicMaterial({ color: 0xff4d1f, transparent: true, opacity: 0.7, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }),
+    champGold: new THREE.MeshBasicMaterial({ color: 0xf6c952, transparent: true, opacity: 0.85, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }),
+    champCrimson: new THREE.MeshBasicMaterial({ color: 0xff5a36, transparent: true, opacity: 0.85, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }),
+    bossRuneRing: new THREE.MeshBasicMaterial({ color: 0xff4d1f, transparent: true, opacity: 0.72, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }),
   };
 
   // ---------------- Paylaşımlı Geometriler ----------------
@@ -197,6 +216,7 @@ export function createModelLibrary(THREE, tex) {
     shield: makeHeaterShieldGeo(),
     swordBlade: makeSwordBladeGeo(),
     axeHead: makeAxeHeadGeo(),
+    doubleAxeHead: makeDoubleAxeHeadGeo(),
     dagger: makeDaggerGeo(),
     scythe: makeScytheBladeGeo(),
     bow: makeBowGeo(),
@@ -216,21 +236,26 @@ export function createModelLibrary(THREE, tex) {
     crossguard: new THREE.BoxGeometry(0.24, 0.04, 0.05),
     slashArc: new THREE.RingGeometry(0.48, 0.88, 16, 1, -0.7, 2.2),
     baseRing: new THREE.RingGeometry(0.36, 0.48, 20),
+    champHalo: new THREE.RingGeometry(0.45, 0.6, 24),
+    crownBand: new THREE.TorusGeometry(0.21, 0.025, 6, 16),
 
     // Dev / Yaratık geometrileri
     golemTorso: rockGeo(0.68, 1, 17, [1.15, 1.05, 0.82]),
     golemShoulder: rockGeo(0.34, 1, 23, [1.0, 0.95, 1.0]),
+    golemOrbitStone: rockGeo(0.18, 0, 77, [0.9, 1.3, 0.9]),
     golemHead: rockGeo(0.32, 1, 31, [1.05, 1.0, 0.95]),
     golemLimb: rockGeo(0.24, 1, 41, [0.95, 1.75, 0.95]),
     golemCore: new THREE.OctahedronGeometry(0.19, 0),
 
     trollTorso: rockGeo(0.56, 1, 53, [1.18, 1.15, 0.88]),
     trollHead: rockGeo(0.28, 1, 59, [0.95, 0.9, 1.05]),
+    trollCollar: new THREE.TorusGeometry(0.34, 0.055, 6, 12),
 
     bossTorso: lathe([[0.01, 0], [0.36, 0.08], [0.32, 0.42], [0.56, 0.95], [0.42, 1.15], [0.01, 1.18]], 10),
     bossLeg: lathe([[0.02, 0], [0.17, 0.06], [0.14, 0.55], [0.18, 0.95], [0.02, 0.98]], 8),
     bossWing: makeWingMembraneGeo(1.0),
     bossRune: new THREE.RingGeometry(0.85, 1.12, 24),
+    bossRuneOuter: new THREE.RingGeometry(1.22, 1.38, 28),
 
     // Ejderha geometrileri
     dragonBody: lathe([[0.01, -0.95], [0.22, -0.7], [0.44, -0.2], [0.48, 0.3], [0.32, 0.72], [0.01, 0.9]], 10),
@@ -260,6 +285,7 @@ export function createModelLibrary(THREE, tex) {
   // ---------------- İnsansı Modeller ----------------
   function buildKnight(flash) {
     const body = new THREE.Group();
+    body.scale.set(1.12, 1.12, 1.12);
     const leftLeg = new THREE.Group(); leftLeg.position.set(-0.14, 0.56, 0); body.add(leftLeg);
     addMesh(leftLeg, GEO.legHuman, MAT.darkIron, flash, [0, -0.56, 0]);
     const rightLeg = new THREE.Group(); rightLeg.position.set(0.14, 0.56, 0); body.add(rightLeg);
@@ -269,34 +295,36 @@ export function createModelLibrary(THREE, tex) {
     addMesh(body, GEO.torsoKnight, MAT.royalBlue, flash, [0, 0.54, 0]);
     addMesh(body, GEO.belt, MAT.leather, flash, [0, 0.74, 0], null, null, false);
     addMesh(body, new THREE.BoxGeometry(0.12, 0.1, 0.04), MAT.goldTrim, flash, [0, 0.74, 0.21], null, null, false);
-    addMesh(body, GEO.pauldron, MAT.steel, flash, [-0.28, 1.18, 0], null, null, false);
-    addMesh(body, GEO.pauldron, MAT.steel, flash, [0.28, 1.18, 0], null, null, false);
+    addMesh(body, GEO.pauldron, MAT.steel, flash, [-0.3, 1.18, 0], null, [1.15, 1.15, 1.15], false);
+    addMesh(body, GEO.pauldron, MAT.steel, flash, [0.3, 1.18, 0], null, [1.15, 1.15, 1.15], false);
 
     // Pelerin
     const cape = new THREE.Group(); cape.position.set(0, 1.18, -0.18); body.add(cape);
     addMesh(cape, GEO.cape, MAT.royalCape, null, [0, -0.34, -0.04], [0.16, 0, 0], null, false);
 
-    // Miğfer & Sorguç
+    // Büyük Miğfer, Altın Taç Şeridi & Sorguç
     const head = new THREE.Group(); head.position.set(0, 1.38, 0); body.add(head);
     addMesh(head, GEO.headSphere, MAT.steel, flash, [0, 0.08, 0]);
     addMesh(head, GEO.helmKnight, MAT.steel, flash, [0, 0.04, 0], null, null, false);
+    addMesh(head, GEO.crownBand, MAT.goldTrim, flash, [0, 0.14, 0], [Math.PI / 2, 0, 0], null, false);
     addMesh(head, new THREE.BoxGeometry(0.24, 0.04, 0.05), MAT.eyeDark, null, [0, 0.08, 0.19], null, null, false);
+    addMesh(head, new THREE.BoxGeometry(0.04, 0.12, 0.05), MAT.eyeDark, null, [0, 0.04, 0.19], null, null, false);
     addMesh(head, GEO.plume, MAT.crimsonPlume, flash, [0, 0.18, -0.02], null, null, false);
 
-    // Sol Kol + Kalkan
-    const leftArm = new THREE.Group(); leftArm.position.set(-0.29, 1.16, 0.02); body.add(leftArm);
+    // Sol Kol + Büyük Kalkan
+    const leftArm = new THREE.Group(); leftArm.position.set(-0.3, 1.16, 0.02); body.add(leftArm);
     addMesh(leftArm, GEO.arm, MAT.steel, flash, [0, -0.36, 0], null, null, false);
-    addMesh(leftArm, GEO.shield, MAT.royalBlue, flash, [-0.08, -0.26, 0.18], [0, -0.28, 0]);
-    addMesh(leftArm, new THREE.BoxGeometry(0.09, 0.42, 0.02), MAT.goldTrim, flash, [-0.09, -0.26, 0.22], [0, -0.28, 0], null, false);
-    addMesh(leftArm, new THREE.BoxGeometry(0.32, 0.09, 0.02), MAT.goldTrim, flash, [-0.09, -0.2, 0.22], [0, -0.28, 0], null, false);
+    addMesh(leftArm, GEO.shield, MAT.royalBlue, flash, [-0.08, -0.26, 0.2], [0, -0.26, 0], [1.15, 1.15, 1.15]);
+    addMesh(leftArm, new THREE.BoxGeometry(0.09, 0.44, 0.02), MAT.goldTrim, flash, [-0.09, -0.26, 0.24], [0, -0.26, 0], null, false);
+    addMesh(leftArm, new THREE.BoxGeometry(0.34, 0.09, 0.02), MAT.goldTrim, flash, [-0.09, -0.2, 0.24], [0, -0.26, 0], null, false);
 
     // Sağ Kol + Kılıç
-    const rightArm = new THREE.Group(); rightArm.position.set(0.29, 1.16, 0.02); body.add(rightArm);
+    const rightArm = new THREE.Group(); rightArm.position.set(0.3, 1.16, 0.02); body.add(rightArm);
     addMesh(rightArm, GEO.arm, MAT.steel, flash, [0, -0.36, 0], null, null, false);
     addMesh(rightArm, GEO.hand, MAT.darkIron, flash, [0, -0.4, 0.06], null, null, false);
     const weapon = new THREE.Group(); weapon.position.set(0, -0.38, 0.12); weapon.rotation.x = Math.PI * 0.35; rightArm.add(weapon);
     addMesh(weapon, GEO.crossguard, MAT.goldTrim, flash, null, null, null, false);
-    addMesh(weapon, GEO.swordBlade, MAT.steel, flash, [0, 0.02, 0]);
+    addMesh(weapon, GEO.swordBlade, MAT.steel, flash, [0, 0.02, 0], null, [1.1, 1.08, 1.1]);
 
     const slash = new THREE.Mesh(GEO.slashArc, MAT.slashBlue);
     slash.rotation.set(-Math.PI / 2, 0, Math.PI * 0.15);
@@ -304,47 +332,49 @@ export function createModelLibrary(THREE, tex) {
     slash.visible = false;
     body.add(slash);
 
-    return { body, leftLeg, rightLeg, leftArm, rightArm, cape, head, slash, height: 1.85 };
+    return { body, leftLeg, rightLeg, leftArm, rightArm, cape, head, slash, height: 2.05 };
   }
 
   function buildArcher(flash) {
     const body = new THREE.Group();
+    body.scale.set(1.08, 1.08, 1.08);
     const leftLeg = new THREE.Group(); leftLeg.position.set(-0.12, 0.54, 0); body.add(leftLeg);
     addMesh(leftLeg, GEO.legHuman, MAT.leather, flash, [0, -0.54, 0], null, [0.85, 0.95, 0.85]);
     const rightLeg = new THREE.Group(); rightLeg.position.set(0.12, 0.54, 0); body.add(rightLeg);
     addMesh(rightLeg, GEO.legHuman, MAT.leather, flash, [0, -0.54, 0], null, [0.85, 0.95, 0.85]);
 
     addMesh(body, GEO.torsoTunic, MAT.rangerGreen, flash, [0, 0.52, 0]);
-    addMesh(body, GEO.belt, MAT.leather, flash, [0, 0.72, 0]);
-    // Sırt sadak + oklar
-    addMesh(body, new THREE.CylinderGeometry(0.08, 0.06, 0.48, 8), MAT.leather, flash, [0.1, 1.0, -0.22], [0.15, 0, -0.35]);
-    addMesh(body, GEO.arrowShaft, MAT.goldTrim, null, [0.18, 1.24, -0.26], [0.15, 0, -0.35], [1, 0.5, 1]);
+    addMesh(body, GEO.belt, MAT.goldTrim, flash, [0, 0.72, 0], null, null, false);
+    // Sırt sadak + 3 tüylü ok
+    addMesh(body, new THREE.CylinderGeometry(0.09, 0.06, 0.48, 8), MAT.leather, flash, [0.1, 1.0, -0.22], [0.15, 0, -0.35], null, false);
+    for (const ox of [-0.03, 0, 0.03]) {
+      addMesh(body, GEO.arrowShaft, MAT.goldTrim, null, [0.18 + ox, 1.25, -0.26], [0.15, 0, -0.35], [1, 0.52, 1], false);
+    }
 
     const head = new THREE.Group(); head.position.set(0, 1.32, 0); body.add(head);
     addMesh(head, GEO.headSphere, MAT.skinHuman, flash, [0, 0.08, 0], null, [0.9, 0.9, 0.9]);
-    addMesh(head, GEO.hood, MAT.rangerGreen, flash, [0, 0.05, -0.02]);
-    addMesh(head, GEO.eye, MAT.eyeDark, null, [-0.06, 0.09, 0.16]);
-    addMesh(head, GEO.eye, MAT.eyeDark, null, [0.06, 0.09, 0.16]);
+    addMesh(head, GEO.hood, MAT.rangerGreen, flash, [0, 0.05, -0.02], null, null, false);
+    addMesh(head, GEO.eye, MAT.eyeDark, null, [-0.06, 0.09, 0.16], null, null, false);
+    addMesh(head, GEO.eye, MAT.eyeDark, null, [0.06, 0.09, 0.16], null, null, false);
 
     const leftArm = new THREE.Group(); leftArm.position.set(-0.22, 1.12, 0.08); body.add(leftArm);
-    addMesh(leftArm, GEO.arm, MAT.rangerGreen, flash, [0, -0.32, 0]);
+    addMesh(leftArm, GEO.arm, MAT.rangerGreen, flash, [0, -0.32, 0], null, null, false);
     leftArm.rotation.x = -Math.PI * 0.42;
-    // Yay (dik duruş)
     const bowGrp = new THREE.Group(); bowGrp.position.set(-0.08, 1.06, 0.38); body.add(bowGrp);
     addMesh(bowGrp, GEO.bow, MAT.woodWeapon, flash);
     addMesh(bowGrp, GEO.bowString, MAT.bone, null, [0, 0, -0.04], null, [1, 1, 1], false);
     const nockedArrow = addMesh(bowGrp, GEO.arrowShaft, MAT.goldTrim, null, [0, 0, 0.12], [Math.PI / 2, 0, 0], [1, 0.85, 1], false);
 
     const rightArm = new THREE.Group(); rightArm.position.set(0.22, 1.12, 0.08); body.add(rightArm);
-    addMesh(rightArm, GEO.arm, MAT.rangerGreen, flash, [0, -0.32, 0]);
+    addMesh(rightArm, GEO.arm, MAT.rangerGreen, flash, [0, -0.32, 0], null, null, false);
     rightArm.rotation.x = -Math.PI * 0.35;
 
-    return { body, leftLeg, rightLeg, leftArm, rightArm, head, nockedArrow, height: 1.75 };
+    return { body, leftLeg, rightLeg, leftArm, rightArm, head, nockedArrow, height: 1.9 };
   }
 
   function buildGoblin(flash) {
     const body = new THREE.Group();
-    body.scale.set(0.84, 0.84, 0.84);
+    body.scale.set(0.98, 0.98, 0.98);
     const leftLeg = new THREE.Group(); leftLeg.position.set(-0.12, 0.45, 0); body.add(leftLeg);
     addMesh(leftLeg, GEO.legHuman, MAT.skinGoblin, flash, [0, -0.45, 0], null, [0.85, 0.8, 0.85]);
     const rightLeg = new THREE.Group(); rightLeg.position.set(0.12, 0.45, 0); body.add(rightLeg);
@@ -353,76 +383,84 @@ export function createModelLibrary(THREE, tex) {
     const torso = new THREE.Group(); torso.rotation.x = 0.24; body.add(torso);
     addMesh(torso, GEO.torsoTunic, MAT.leather, flash, [0, 0.42, 0], null, [0.95, 0.82, 0.9]);
     const head = new THREE.Group(); head.position.set(0, 1.08, 0.12); torso.add(head);
-    addMesh(head, GEO.headSphere, MAT.skinGoblin, flash, [0, 0.06, 0], null, [1.1, 0.95, 1.1]);
-    addMesh(head, GEO.earGoblin, MAT.skinGoblin, flash, [-0.24, 0.12, -0.04], [0, 0, 1.2]);
-    addMesh(head, GEO.earGoblin, MAT.skinGoblin, flash, [0.24, 0.12, -0.04], [0, 0, -1.2]);
-    // Sivri burun
-    addMesh(head, GEO.tusk, MAT.skinGoblin, flash, [0, 0.02, 0.22], [Math.PI / 2, 0, 0], [1.6, 1.4, 1.6]);
-    addMesh(head, GEO.eye, MAT.eyeAmber, null, [-0.08, 0.1, 0.18], null, [1.1, 1.1, 1.1], false);
-    addMesh(head, GEO.eye, MAT.eyeAmber, null, [0.08, 0.1, 0.18], null, [1.1, 1.1, 1.1], false);
+    addMesh(head, GEO.headSphere, MAT.skinGoblin, flash, [0, 0.06, 0], null, [1.12, 0.96, 1.12]);
+    // Kırmızı korsan bandana + uzun sivri kulaklar
+    addMesh(head, GEO.crownBand, MAT.crimsonPlume, flash, [0, 0.14, 0], [Math.PI / 2, 0, 0], [1.05, 1.05, 1.5], false);
+    addMesh(head, GEO.earGoblin, MAT.skinGoblin, flash, [-0.26, 0.12, -0.04], [0, 0, 1.18], [1.15, 1.2, 1.15], false);
+    addMesh(head, GEO.earGoblin, MAT.skinGoblin, flash, [0.26, 0.12, -0.04], [0, 0, -1.18], [1.15, 1.2, 1.15], false);
+    addMesh(head, GEO.tusk, MAT.skinGoblin, flash, [0, 0.02, 0.22], [Math.PI / 2, 0, 0], [1.6, 1.4, 1.6], false);
+    addMesh(head, GEO.eye, MAT.eyeAmber, null, [-0.08, 0.1, 0.19], null, [1.15, 1.15, 1.15], false);
+    addMesh(head, GEO.eye, MAT.eyeAmber, null, [0.08, 0.1, 0.19], null, [1.15, 1.15, 1.15], false);
 
     const leftArm = new THREE.Group(); leftArm.position.set(-0.24, 0.95, 0.08); torso.add(leftArm);
-    addMesh(leftArm, GEO.arm, MAT.skinGoblin, flash, [0, -0.32, 0], null, [0.8, 0.85, 0.8]);
+    addMesh(leftArm, GEO.arm, MAT.skinGoblin, flash, [0, -0.32, 0], null, [0.8, 0.85, 0.8], false);
 
     const rightArm = new THREE.Group(); rightArm.position.set(0.24, 0.95, 0.08); torso.add(rightArm);
-    addMesh(rightArm, GEO.arm, MAT.skinGoblin, flash, [0, -0.32, 0], null, [0.8, 0.85, 0.8]);
-    addMesh(rightArm, GEO.dagger, MAT.steel, flash, [0, -0.36, 0.12], [Math.PI * 0.45, 0, 0]);
+    addMesh(rightArm, GEO.arm, MAT.skinGoblin, flash, [0, -0.32, 0], null, [0.8, 0.85, 0.8], false);
+    addMesh(rightArm, GEO.dagger, MAT.steel, flash, [0, -0.36, 0.12], [Math.PI * 0.45, 0, 0], [1.12, 1.12, 1.12]);
 
     const slash = new THREE.Mesh(GEO.slashArc, MAT.slashRed);
-    slash.rotation.set(-Math.PI / 2, 0, 0); slash.position.set(0, 0.72, 0.35); slash.scale.set(0.75, 0.75, 0.75); slash.visible = false;
+    slash.rotation.set(-Math.PI / 2, 0, 0); slash.position.set(0, 0.72, 0.35); slash.scale.set(0.85, 0.85, 0.85); slash.visible = false;
     body.add(slash);
 
-    return { body, leftLeg, rightLeg, leftArm, rightArm, head, slash, height: 1.35 };
+    return { body, leftLeg, rightLeg, leftArm, rightArm, head, slash, height: 1.5 };
   }
 
   function buildOrc(flash) {
     const body = new THREE.Group();
-    body.scale.set(1.16, 1.16, 1.16);
+    body.scale.set(1.28, 1.28, 1.28);
     const leftLeg = new THREE.Group(); leftLeg.position.set(-0.16, 0.56, 0); body.add(leftLeg);
     addMesh(leftLeg, GEO.legHuman, MAT.clothDark, flash, [0, -0.56, 0], null, [1.15, 1, 1.15]);
     const rightLeg = new THREE.Group(); rightLeg.position.set(0.16, 0.56, 0); body.add(rightLeg);
     addMesh(rightLeg, GEO.legHuman, MAT.clothDark, flash, [0, -0.56, 0], null, [1.15, 1, 1.15]);
 
     addMesh(body, GEO.torsoKnight, MAT.orcArmor, flash, [0, 0.54, 0], null, [1.15, 1.02, 1.15]);
-    addMesh(body, GEO.pauldron, MAT.darkIron, flash, [-0.34, 1.2, 0], null, [1.3, 1.2, 1.3]);
-    addMesh(body, GEO.spike, MAT.steel, flash, [-0.36, 1.36, 0], [0, 0, 0.35]);
+    addMesh(body, GEO.pauldron, MAT.darkIron, flash, [-0.34, 1.2, 0], null, [1.35, 1.25, 1.35], false);
+    addMesh(body, GEO.pauldron, MAT.crimsonPlume, flash, [0.34, 1.2, 0], null, [1.2, 1.15, 1.2], false);
+    addMesh(body, GEO.spike, MAT.steel, flash, [-0.36, 1.36, 0], [0, 0, 0.35], null, false);
 
     const head = new THREE.Group(); head.position.set(0, 1.36, 0.04); body.add(head);
     addMesh(head, GEO.headSphere, MAT.skinOrc, flash, [0, 0.06, 0], null, [1.08, 1.0, 1.08]);
-    addMesh(head, GEO.helmKnight, MAT.darkIron, flash, [0, 0.08, 0], null, [1.05, 0.85, 1.05]);
-    addMesh(head, GEO.spike, MAT.steel, flash, [0, 0.36, 0]);
-    addMesh(head, GEO.tusk, MAT.bone, flash, [-0.08, -0.02, 0.19]);
-    addMesh(head, GEO.tusk, MAT.bone, flash, [0.08, -0.02, 0.19]);
-    addMesh(head, GEO.eye, MAT.eyeRed, null, [-0.07, 0.09, 0.19], null, [1, 1, 1], false);
-    addMesh(head, GEO.eye, MAT.eyeRed, null, [0.07, 0.09, 0.19], null, [1, 1, 1], false);
+    addMesh(head, GEO.helmKnight, MAT.darkIron, flash, [0, 0.08, 0], null, [1.05, 0.85, 1.05], false);
+    addMesh(head, GEO.hornSmall, MAT.bone, flash, [-0.18, 0.22, 0], [0, 0, 0.5], [0.85, 0.85, 0.85], false);
+    addMesh(head, GEO.hornSmall, MAT.bone, flash, [0.18, 0.22, 0], [0, 0, -0.5], [0.85, 0.85, 0.85], false);
+    addMesh(head, GEO.tusk, MAT.bone, flash, [-0.08, -0.02, 0.19], null, [1.1, 1.2, 1.1], false);
+    addMesh(head, GEO.tusk, MAT.bone, flash, [0.08, -0.02, 0.19], null, [1.1, 1.2, 1.1], false);
+    addMesh(head, GEO.eye, MAT.eyeRed, null, [-0.07, 0.09, 0.19], null, [1.1, 1.1, 1.1], false);
+    addMesh(head, GEO.eye, MAT.eyeRed, null, [0.07, 0.09, 0.19], null, [1.1, 1.1, 1.1], false);
 
     const leftArm = new THREE.Group(); leftArm.position.set(-0.34, 1.15, 0.02); body.add(leftArm);
-    addMesh(leftArm, GEO.arm, MAT.skinOrc, flash, [0, -0.38, 0], null, [1.2, 1.05, 1.2]);
+    addMesh(leftArm, GEO.arm, MAT.skinOrc, flash, [0, -0.38, 0], null, [1.2, 1.05, 1.2], false);
 
     const rightArm = new THREE.Group(); rightArm.position.set(0.34, 1.15, 0.02); body.add(rightArm);
-    addMesh(rightArm, GEO.arm, MAT.skinOrc, flash, [0, -0.38, 0], null, [1.2, 1.05, 1.2]);
+    addMesh(rightArm, GEO.arm, MAT.skinOrc, flash, [0, -0.38, 0], null, [1.2, 1.05, 1.2], false);
     const axe = new THREE.Group(); axe.position.set(0, -0.38, 0.1); axe.rotation.x = Math.PI * 0.35; rightArm.add(axe);
-    addMesh(axe, GEO.hilt, MAT.woodWeapon, flash, [0, 0.34, 0], null, [1, 0.9, 1]);
-    addMesh(axe, GEO.axeHead, MAT.steel, flash, [0.02, 0.65, 0]);
+    addMesh(axe, GEO.hilt, MAT.woodWeapon, flash, [0, 0.34, 0], null, [1, 0.9, 1], false);
+    addMesh(axe, GEO.doubleAxeHead, MAT.steel, flash, [0, 0.68, 0]);
 
     const slash = new THREE.Mesh(GEO.slashArc, MAT.slashRed);
     slash.rotation.set(-Math.PI / 2, 0, 0); slash.position.set(0, 0.95, 0.48); slash.visible = false;
     body.add(slash);
 
-    return { body, leftLeg, rightLeg, leftArm, rightArm, head, slash, height: 2.15 };
+    return { body, leftLeg, rightLeg, leftArm, rightArm, head, slash, height: 2.35 };
   }
 
   function buildGolem(flash) {
     const body = new THREE.Group();
+    body.scale.set(1.12, 1.12, 1.12);
     const leftLeg = new THREE.Group(); leftLeg.position.set(-0.34, 0.82, 0); body.add(leftLeg);
     addMesh(leftLeg, GEO.golemLimb, MAT.golemStone, flash, [0, -0.4, 0]);
     const rightLeg = new THREE.Group(); rightLeg.position.set(0.34, 0.82, 0); body.add(rightLeg);
     addMesh(rightLeg, GEO.golemLimb, MAT.golemStone, flash, [0, -0.4, 0]);
 
     addMesh(body, GEO.golemTorso, MAT.golemStone, flash, [0, 1.55, 0]);
-    addMesh(body, GEO.golemCore, MAT.golemCore, null, [0, 1.58, 0.56], null, [1.1, 1.4, 0.7], false);
+    addMesh(body, GEO.golemCore, MAT.golemCore, null, [0, 1.58, 0.56], null, [1.2, 1.5, 0.75], false);
     addMesh(body, GEO.golemShoulder, MAT.golemStone, flash, [-0.85, 1.98, 0]);
     addMesh(body, GEO.golemShoulder, MAT.golemStone, flash, [0.85, 1.98, 0]);
+
+    // Havada süzülen rün omuz taşları
+    const orbitL = addMesh(body, GEO.golemOrbitStone, MAT.golemCore, null, [-1.18, 2.38, 0], null, null, false);
+    const orbitR = addMesh(body, GEO.golemOrbitStone, MAT.golemCore, null, [1.18, 2.38, 0], null, null, false);
 
     const head = new THREE.Group(); head.position.set(0, 2.38, 0.08); body.add(head);
     addMesh(head, GEO.golemHead, MAT.golemStone, flash, [0, 0.14, 0]);
@@ -438,25 +476,29 @@ export function createModelLibrary(THREE, tex) {
     slash.rotation.set(-Math.PI / 2, 0, 0); slash.position.set(0, 1.1, 0.9); slash.scale.set(1.8, 1.8, 1.8); slash.visible = false;
     body.add(slash);
 
-    return { body, leftLeg, rightLeg, leftArm, rightArm, head, slash, height: 3.1 };
+    return { body, leftLeg, rightLeg, leftArm, rightArm, head, orbitL, orbitR, slash, height: 3.45 };
   }
 
   function buildTroll(flash) {
     const body = new THREE.Group();
+    body.scale.set(1.14, 1.14, 1.14);
     const leftLeg = new THREE.Group(); leftLeg.position.set(-0.34, 0.88, 0); body.add(leftLeg);
     addMesh(leftLeg, GEO.golemLimb, MAT.skinTroll, flash, [0, -0.44, 0], null, [1.0, 1.08, 1.0]);
     const rightLeg = new THREE.Group(); rightLeg.position.set(0.34, 0.88, 0); body.add(rightLeg);
     addMesh(rightLeg, GEO.golemLimb, MAT.skinTroll, flash, [0, -0.44, 0], null, [1.0, 1.08, 1.0]);
 
     addMesh(body, GEO.trollTorso, MAT.skinTroll, flash, [0, 1.6, 0]);
-    addMesh(body, GEO.belt, MAT.trollLoin, flash, [0, 1.02, 0], null, [2.4, 2.2, 2.0]);
+    // Sırt kaya çıkıntısı & demir boyun halkası
+    addMesh(body, GEO.golemShoulder, MAT.golemStone, flash, [0, 2.08, -0.42], null, [1.4, 1.1, 1.0], false);
+    addMesh(body, GEO.trollCollar, MAT.darkIron, flash, [0, 2.28, 0.05], [Math.PI / 2, 0, 0], null, false);
+    addMesh(body, GEO.belt, MAT.trollLoin, flash, [0, 1.02, 0], null, [2.4, 2.2, 2.0], false);
     addMesh(body, GEO.golemShoulder, MAT.skinTroll, flash, [-0.74, 2.04, 0]);
     addMesh(body, GEO.golemShoulder, MAT.skinTroll, flash, [0.74, 2.04, 0]);
 
     const head = new THREE.Group(); head.position.set(0, 2.38, 0.14); body.add(head);
     addMesh(head, GEO.trollHead, MAT.skinTroll, flash, [0, 0.14, 0]);
-    addMesh(head, GEO.hornSmall, MAT.bone, flash, [-0.22, 0.24, 0], [0, 0, 0.65], [1.4, 1.4, 1.4]);
-    addMesh(head, GEO.hornSmall, MAT.bone, flash, [0.22, 0.24, 0], [0, 0, -0.65], [1.4, 1.4, 1.4]);
+    addMesh(head, GEO.hornSmall, MAT.bone, flash, [-0.22, 0.24, 0], [0, 0, 0.65], [1.45, 1.45, 1.45], false);
+    addMesh(head, GEO.hornSmall, MAT.bone, flash, [0.22, 0.24, 0], [0, 0, -0.65], [1.45, 1.45, 1.45], false);
     addMesh(head, GEO.eye, MAT.eyeAmber, null, [-0.1, 0.16, 0.26], null, [1.4, 1.1, 1.1], false);
     addMesh(head, GEO.eye, MAT.eyeAmber, null, [0.1, 0.16, 0.26], null, [1.4, 1.1, 1.1], false);
 
@@ -464,65 +506,68 @@ export function createModelLibrary(THREE, tex) {
     addMesh(leftArm, GEO.golemLimb, MAT.skinTroll, flash, [0, -0.48, 0], null, [0.95, 1.15, 0.95]);
     const rightArm = new THREE.Group(); rightArm.position.set(0.78, 1.98, 0); body.add(rightArm);
     addMesh(rightArm, GEO.golemLimb, MAT.skinTroll, flash, [0, -0.48, 0], null, [0.95, 1.15, 0.95]);
-    addMesh(rightArm, GEO.club, MAT.woodWeapon, flash, [0, -0.82, 0.25], [Math.PI * 0.45, 0, 0], [1.45, 1.45, 1.45]);
+    addMesh(rightArm, GEO.club, MAT.woodWeapon, flash, [0, -0.82, 0.25], [Math.PI * 0.45, 0, 0], [1.55, 1.55, 1.55]);
 
     const slash = new THREE.Mesh(GEO.slashArc, MAT.slashRed);
-    slash.rotation.set(-Math.PI / 2, 0, 0); slash.position.set(0, 1.2, 1.0); slash.scale.set(1.9, 1.9, 1.9); slash.visible = false;
+    slash.rotation.set(-Math.PI / 2, 0, 0); slash.position.set(0, 1.2, 1.0); slash.scale.set(2.0, 2.0, 2.0); slash.visible = false;
     body.add(slash);
 
-    return { body, leftLeg, rightLeg, leftArm, rightArm, head, slash, height: 3.35 };
+    return { body, leftLeg, rightLeg, leftArm, rightArm, head, slash, height: 3.75 };
   }
 
   function buildBoss(flash) {
     const body = new THREE.Group();
-    body.scale.set(1.6, 1.6, 1.6);
+    body.scale.set(1.78, 1.78, 1.78);
     const leftLeg = new THREE.Group(); leftLeg.position.set(-0.26, 0.96, 0); body.add(leftLeg);
     addMesh(leftLeg, GEO.bossLeg, MAT.demonArmor, flash, [0, -0.96, 0]);
     const rightLeg = new THREE.Group(); rightLeg.position.set(0.26, 0.96, 0); body.add(rightLeg);
     addMesh(rightLeg, GEO.bossLeg, MAT.demonArmor, flash, [0, -0.96, 0]);
 
     addMesh(body, GEO.bossTorso, MAT.demonArmor, flash, [0, 0.88, 0]);
-    addMesh(body, GEO.golemCore, MAT.demonMagma, null, [0, 1.56, 0.42], null, [0.85, 1.15, 0.55], false);
-    addMesh(body, GEO.pauldron, MAT.crimsonPlume, flash, [-0.54, 1.92, 0], null, [1.5, 1.5, 1.5]);
-    addMesh(body, GEO.pauldron, MAT.crimsonPlume, flash, [0.54, 1.92, 0], null, [1.5, 1.5, 1.5]);
+    addMesh(body, GEO.golemCore, MAT.demonMagma, null, [0, 1.56, 0.42], null, [0.95, 1.25, 0.6], false);
+    addMesh(body, GEO.pauldron, MAT.crimsonPlume, flash, [-0.54, 1.92, 0], null, [1.55, 1.55, 1.55], false);
+    addMesh(body, GEO.pauldron, MAT.crimsonPlume, flash, [0.54, 1.92, 0], null, [1.55, 1.55, 1.55], false);
 
     const head = new THREE.Group(); head.position.set(0, 2.24, 0.04); body.add(head);
     addMesh(head, GEO.headSphere, MAT.skinDemon, flash, [0, 0.14, 0], null, [1.3, 1.3, 1.3]);
-    addMesh(head, GEO.hornBig, MAT.darkIron, flash, [-0.18, 0.28, -0.02], [0, 0, 0.45]);
-    addMesh(head, GEO.hornBig, MAT.darkIron, flash, [0.18, 0.28, -0.02], [0, 0, -0.45]);
+    addMesh(head, GEO.hornBig, MAT.demonMagma, flash, [-0.18, 0.28, -0.02], [0, 0, 0.45], null, false);
+    addMesh(head, GEO.hornBig, MAT.demonMagma, flash, [0.18, 0.28, -0.02], [0, 0, -0.45], null, false);
     addMesh(head, GEO.eye, MAT.eyeAmber, null, [-0.1, 0.16, 0.23], null, [1.4, 0.9, 1.0], false);
     addMesh(head, GEO.eye, MAT.eyeAmber, null, [0.1, 0.16, 0.23], null, [1.4, 0.9, 1.0], false);
 
     // Şeytan Kanatları
     const wingL = new THREE.Group(); wingL.position.set(-0.22, 1.78, -0.26); body.add(wingL);
     const wlInner = new THREE.Group(); wlInner.rotation.y = Math.PI - 0.35; wingL.add(wlInner);
-    addMesh(wlInner, GEO.bossWing, MAT.demonWing, null, [0, 0, 0], null, [0.8, 0.95, 1], false);
+    addMesh(wlInner, GEO.bossWing, MAT.demonWing, null, [0, 0, 0], null, [0.85, 1.0, 1], false);
     const wingR = new THREE.Group(); wingR.position.set(0.22, 1.78, -0.26); body.add(wingR);
     const wrInner = new THREE.Group(); wrInner.rotation.y = 0.35; wingR.add(wrInner);
-    addMesh(wrInner, GEO.bossWing, MAT.demonWing, null, [0, 0, 0], null, [0.8, 0.95, 1], false);
+    addMesh(wrInner, GEO.bossWing, MAT.demonWing, null, [0, 0, 0], null, [0.85, 1.0, 1], false);
 
     const leftArm = new THREE.Group(); leftArm.position.set(-0.54, 1.84, 0.04); body.add(leftArm);
-    addMesh(leftArm, GEO.arm, MAT.skinDemon, flash, [0, -0.52, 0], null, [1.4, 1.4, 1.4]);
+    addMesh(leftArm, GEO.arm, MAT.skinDemon, flash, [0, -0.52, 0], null, [1.4, 1.4, 1.4], false);
     const rightArm = new THREE.Group(); rightArm.position.set(0.54, 1.84, 0.04); body.add(rightArm);
-    addMesh(rightArm, GEO.arm, MAT.skinDemon, flash, [0, -0.52, 0], null, [1.4, 1.4, 1.4]);
+    addMesh(rightArm, GEO.arm, MAT.skinDemon, flash, [0, -0.52, 0], null, [1.4, 1.4, 1.4], false);
     const scythe = new THREE.Group(); scythe.position.set(0, -0.52, 0.12); scythe.rotation.x = Math.PI * 0.38; rightArm.add(scythe);
-    addMesh(scythe, GEO.hilt, MAT.darkIron, flash, [0, 0.65, 0], null, [1.4, 1.8, 1.4]);
-    addMesh(scythe, GEO.scythe, MAT.steel, flash, [0, 1.42, 0]);
+    addMesh(scythe, GEO.hilt, MAT.darkIron, flash, [0, 0.65, 0], null, [1.4, 1.8, 1.4], false);
+    addMesh(scythe, GEO.scythe, MAT.demonMagma, flash, [0, 1.42, 0]);
 
     const runeRing = new THREE.Mesh(GEO.bossRune, MAT.bossRuneRing);
     runeRing.rotation.x = -Math.PI / 2; runeRing.position.y = 0.04;
     body.add(runeRing);
+    const runeRingOuter = new THREE.Mesh(GEO.bossRuneOuter, MAT.bossRuneRing);
+    runeRingOuter.rotation.x = -Math.PI / 2; runeRingOuter.position.y = 0.05;
+    body.add(runeRingOuter);
 
     const slash = new THREE.Mesh(GEO.slashArc, MAT.slashRed);
     slash.rotation.set(-Math.PI / 2, 0, 0); slash.position.set(0, 1.1, 0.85); slash.scale.set(1.6, 1.6, 1.6); slash.visible = false;
     body.add(slash);
 
-    return { body, leftLeg, rightLeg, leftArm, rightArm, head, wingL, wingR, runeRing, slash, height: 4.55 };
+    return { body, leftLeg, rightLeg, leftArm, rightArm, head, wingL, wingR, runeRing, runeRingOuter, slash, height: 5.05 };
   }
 
   function buildDragon(flash, gold) {
     const body = new THREE.Group();
-    body.scale.set(1.22, 1.22, 1.22);
+    body.scale.set(1.38, 1.38, 1.38);
     const skinMat = gold ? MAT.goldDragon : MAT.darkDragon;
     const bellyMat = gold ? MAT.goldBelly : MAT.darkBelly;
     const wingMat = gold ? MAT.goldWingMem : MAT.darkWingMem;
@@ -588,11 +633,13 @@ export function createModelLibrary(THREE, tex) {
     root.add(rig.body);
 
     let ownerRing = null;
-    if (u.owner && kind !== 'gdragon' && kind !== 'ddragon') {
-      ownerRing = new THREE.Mesh(GEO.baseRing, u.team === 'def' ? MAT.ringDef : MAT.ringAtk);
+    if (u.owner) {
+      const elite = kind === 'boss' || kind === 'troll' || kind === 'golem' || kind === 'gdragon' || kind === 'ddragon';
+      const ringMat = elite ? (u.team === 'def' ? MAT.champGold : MAT.champCrimson) : (u.team === 'def' ? MAT.ringDef : MAT.ringAtk);
+      ownerRing = new THREE.Mesh(elite ? GEO.champHalo : GEO.baseRing, ringMat);
       ownerRing.rotation.x = -Math.PI / 2;
-      ownerRing.position.y = 0.03;
-      const rs = kind === 'boss' ? 2.4 : (kind === 'troll' || kind === 'golem' ? 1.8 : 1.0);
+      ownerRing.position.y = (kind === 'gdragon' || kind === 'ddragon') ? -0.45 : 0.03;
+      const rs = kind === 'boss' ? 2.5 : (kind === 'troll' || kind === 'golem' ? 1.85 : (kind === 'gdragon' || kind === 'ddragon') ? 2.4 : 1.05);
       ownerRing.scale.set(rs, rs, rs);
       root.add(ownerRing);
     }
@@ -703,16 +750,23 @@ export function createModelLibrary(THREE, tex) {
       if (rig.rightArm) rig.rightArm.rotation.x = -Math.PI * 0.35 - pull * 1.4;
       if (rig.nockedArrow) rig.nockedArrow.position.z = 0.12 - pull * 0.8;
     } else {
-      if (rig.leftArm) rig.leftArm.rotation.x = -stride * 0.55;
+      if (rig.leftArm) rig.leftArm.rotation.x = -stride * 0.55 - (u.kind === 'knight' ? swing * 0.65 : 0);
       if (rig.rightArm) rig.rightArm.rotation.x = stride * 0.5 - swing * 1.65;
     }
 
+    if (rig.orbitL && rig.orbitR) {
+      rig.orbitL.position.y = 2.38 + Math.sin(time * 3.5 + u.id) * 0.16;
+      rig.orbitR.position.y = 2.38 + Math.cos(time * 3.5 + u.id) * 0.16;
+      rig.orbitL.rotation.y = time * 2.2;
+      rig.orbitR.rotation.y = -time * 2.2;
+    }
     if (rig.wingL && rig.wingR) {
       const bf = Math.sin(time * 3.5 + u.id) * 0.28;
       rig.wingL.rotation.z = bf;
       rig.wingR.rotation.z = -bf;
     }
     if (rig.runeRing) rig.runeRing.rotation.z = time * 1.8;
+    if (rig.runeRingOuter) rig.runeRingOuter.rotation.z = -time * 1.25;
 
     if (rig.slash) {
       if (u.atkAnim > 0.25) {

@@ -4,8 +4,8 @@
 // ============================================================
 
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createTextureAtlas } from './textures3d.js?v=11';
-import { createModelLibrary } from './models3d.js?v=11';
+import { createTextureAtlas } from './textures3d.js?v=12';
+import { createModelLibrary } from './models3d.js?v=12';
 
 const HORIZON = 520;
 const WALL_Y = 1170;
@@ -139,8 +139,14 @@ export function createScene3D(canvas3d, THREE) {
   scene.add(fxLight);
   let fxLightTimer = 0;
 
-  // ---------------- Gökyüzü Kubbesi, Yıldızlar, Ay & Dağlar ----------------
-  const skyUniforms = { uTime: { value: 0 }, uFlash: { value: 0 }, uFlashCol: { value: new THREE.Color(0xffffff) } };
+  // ---------------- Gökyüzü Kubbesi, Yıldızlar, Ay, Bulutlar & Dağlar ----------------
+  const skyUniforms = {
+    uTime: { value: 0 },
+    uFlash: { value: 0 },
+    uFlashCol: { value: new THREE.Color(0xffffff) },
+    uFrenzy: { value: 0 },
+    uCrisis: { value: 0 },
+  };
   const skyMat = new THREE.ShaderMaterial({
     uniforms: skyUniforms,
     side: THREE.BackSide,
@@ -156,13 +162,18 @@ export function createScene3D(canvas3d, THREE) {
       uniform float uTime;
       uniform float uFlash;
       uniform vec3 uFlashCol;
+      uniform float uFrenzy;
+      uniform float uCrisis;
       varying vec3 vPos;
       void main() {
         float h = clamp((vPos.y + 8.0) / 72.0, 0.0, 1.0);
-        vec3 zenith = vec3(0.045, 0.065, 0.145);
-        vec3 mid = vec3(0.13, 0.13, 0.27);
-        vec3 dusk = vec3(0.35, 0.21, 0.34);
-        vec3 horizon = vec3(0.62, 0.31, 0.33);
+        vec3 zenith = vec3(0.045, 0.068, 0.15);
+        vec3 mid = vec3(0.14, 0.14, 0.29);
+        vec3 dusk = vec3(0.36, 0.22, 0.35);
+        vec3 horizon = vec3(0.64, 0.32, 0.34);
+        horizon = mix(horizon, vec3(0.85, 0.45, 0.18), uFrenzy * 0.55);
+        horizon = mix(horizon, vec3(0.76, 0.12, 0.16), uCrisis * 0.72);
+        dusk = mix(dusk, vec3(0.45, 0.12, 0.18), uCrisis * 0.55);
         vec3 col = mix(horizon, dusk, smoothstep(0.0, 0.22, h));
         col = mix(col, mid, smoothstep(0.18, 0.52, h));
         col = mix(col, zenith, smoothstep(0.45, 0.95, h));
@@ -188,26 +199,66 @@ export function createScene3D(canvas3d, THREE) {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const m = new THREE.PointsMaterial({ color: 0xeaf2ff, size: 0.32, transparent: true, opacity: 0.85, fog: false });
+    const m = new THREE.PointsMaterial({ color: 0xeaf2ff, size: 0.34, transparent: true, opacity: 0.88, fog: false });
     scene.add(new THREE.Points(g, m));
   })();
 
-  // Dolunay
+  // Savaş Alanı Altın Ateşböceği / Kıvılcım Zerreleri (1 çizim çağrısı)
+  let fireflies = null;
+  (function buildFireflies() {
+    const cnt = 64;
+    const pos = new Float32Array(cnt * 3);
+    for (let i = 0; i < cnt; i++) {
+      pos[i * 3] = (Math.random() - 0.5) * 16;
+      pos[i * 3 + 1] = 0.4 + Math.random() * 4.5;
+      pos[i * 3 + 2] = -21 + Math.random() * 20;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    fireflies = new THREE.Points(g, new THREE.PointsMaterial({
+      map: tex.softGlow, color: 0xffd578, size: 0.28, transparent: true, opacity: 0.65,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    scene.add(fireflies);
+  })();
+
+  // Dolunay (üst sağ gökyüzü köşesinde görünür konumda)
   const moonGrp = new THREE.Group();
-  moonGrp.position.set(11.5, 17.5, -42);
+  moonGrp.position.set(5.8, 5.9, -33);
   scene.add(moonGrp);
   moonGrp.add(new THREE.Mesh(
-    new THREE.CircleGeometry(2.3, 24),
+    new THREE.CircleGeometry(1.75, 24),
     new THREE.MeshBasicMaterial({ color: 0xfff3d4, fog: false })
   ));
-  const moonHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.softGlow, color: 0xffe4aa, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, fog: false }));
-  moonHalo.scale.set(14, 14, 1);
+  const moonHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.softGlow, color: 0xffe4aa, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, fog: false }));
+  moonHalo.scale.set(11, 11, 1);
   moonGrp.add(moonHalo);
+
+  // Süzülen Alacakaranlık Bulutları (1 InstancedMesh çizim çağrısı)
+  const cloudData = [];
+  const cloudInst = (function buildClouds() {
+    const cnt = 12;
+    const mat = new THREE.MeshStandardMaterial({ color: 0x624d78, roughness: 0.95, transparent: true, opacity: 0.42, flatShading: true, fog: false });
+    const inst = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 1), mat, cnt);
+    for (let i = 0; i < cnt; i++) {
+      cloudData.push({
+        x: -14 + (i / cnt) * 28,
+        y: 5.5 + (i % 3) * 1.1,
+        z: -31 - (i % 4) * 1.4,
+        sx: 1.8 + (i % 3) * 0.75,
+        sy: 0.45 + (i % 2) * 0.2,
+        sz: 1.1,
+        v: 0.25 + (i % 4) * 0.08,
+      });
+    }
+    scene.add(inst);
+    return inst;
+  })();
 
   // Uzak dağ siluetleri (InstancedMesh: sadece 2 çizim çağrısı)
   (function buildMountains() {
-    const matBack = new THREE.MeshStandardMaterial({ color: 0x242142, roughness: 0.96, flatShading: true });
-    const matFront = new THREE.MeshStandardMaterial({ color: 0x2e2b4a, map: tex.cliffRock.map, roughness: 0.94, flatShading: true });
+    const matBack = new THREE.MeshStandardMaterial({ color: 0x262246, roughness: 0.96, flatShading: true });
+    const matFront = new THREE.MeshStandardMaterial({ color: 0x343154, map: tex.cliffRock.map, roughness: 0.92, flatShading: true });
     const coneGeo = new THREE.ConeGeometry(1, 1, 6);
     const dummy = new THREE.Object3D();
     for (let ring = 0; ring < 2; ring++) {
@@ -268,19 +319,19 @@ export function createScene3D(canvas3d, THREE) {
     terrain.receiveShadow = true;
     scene.add(terrain);
 
-    // Hendek suyu (köprü altı & yan kanallar)
+    // Hendek suyu (köprü altı & parıldayan safir-turkuaz kanal)
     const waterMat = new THREE.MeshStandardMaterial({
-      color: 0x1e4a6e,
+      color: 0x286791,
       bumpMap: tex.waterNormal.bumpMap,
-      bumpScale: 0.08,
-      roughness: 0.18,
-      metalness: 0.58,
+      bumpScale: 0.09,
+      roughness: 0.14,
+      metalness: 0.66,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.92,
     });
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(18.5, 3.0), waterMat);
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(19.5, 3.2), waterMat);
     water.rotation.x = -Math.PI / 2;
-    water.position.set(0, -0.26, -6.65);
+    water.position.set(0, -0.24, -6.65);
     water.receiveShadow = true;
     scene.add(water);
 
@@ -338,30 +389,35 @@ export function createScene3D(canvas3d, THREE) {
       }
     }
 
-    // Yan kayalık sırtlar & stilize çam ağaçları (InstancedMesh ile sadece 4 çizim çağrısı!)
+    // Yan kayalık sırtlar, çam & sonbahar meşeleri, yol kenarı mangalları & kazıklar (InstancedMesh!)
     const rockMat = new THREE.MeshStandardMaterial({ map: tex.cliffRock.map, bumpMap: tex.cliffRock.bumpMap, bumpScale: 0.1, roughness: 0.9, flatShading: true });
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4b311d, roughness: 0.9 });
-    const pineMat1 = new THREE.MeshStandardMaterial({ color: 0x284f30, roughness: 0.82, flatShading: true });
-    const pineMat2 = new THREE.MeshStandardMaterial({ color: 0x336539, roughness: 0.8, flatShading: true });
+    const pineMat1 = new THREE.MeshStandardMaterial({ color: 0x2b5733, roughness: 0.82, flatShading: true });
+    const pineMat2 = new THREE.MeshStandardMaterial({ color: 0x397040, roughness: 0.8, flatShading: true });
+    const oakAutumnMat = new THREE.MeshStandardMaterial({ color: 0x995328, roughness: 0.82, flatShading: true });
+    const stakeMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, map: tex.oakPlain.map, roughness: 0.85 });
+    const brazierIronMat = new THREE.MeshStandardMaterial({ color: 0x262932, metalness: 0.72, roughness: 0.45 });
 
     let s = 4242;
     const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 
-    const treeCnt = 34;
+    const treeCnt = 36;
     const trunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.2, 0.9, 6), trunkMat, treeCnt);
     const pine1Inst = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 7), pineMat1, treeCnt * 2);
     const pine2Inst = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 7), pineMat2, treeCnt);
+    const autumnInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.92, 0), oakAutumnMat, 10);
     trunkInst.castShadow = true;
     pine1Inst.castShadow = true; pine1Inst.receiveShadow = true;
     pine2Inst.castShadow = true; pine2Inst.receiveShadow = true;
+    autumnInst.castShadow = true; autumnInst.receiveShadow = true;
 
     const dummy = new THREE.Object3D();
-    let p1Idx = 0, p2Idx = 0;
+    let p1Idx = 0, p2Idx = 0, autIdx = 0;
     for (let i = 0; i < treeCnt; i++) {
       const side = i % 2 === 0 ? -1 : 1;
-      const x = side * (7.2 + rnd() * 5.8);
+      const x = side * (7.1 + rnd() * 5.8);
       const z = -22.5 + rnd() * 23.0;
-      const sc = 0.8 + rnd() * 0.65;
+      const sc = 0.85 + rnd() * 0.65;
       const baseY = Math.max(0, (Math.abs(x) - 8.6) * 0.25);
 
       dummy.position.set(x, baseY + 0.45 * sc, z);
@@ -370,21 +426,33 @@ export function createScene3D(canvas3d, THREE) {
       dummy.updateMatrix();
       trunkInst.setMatrixAt(i, dummy.matrix);
 
-      for (let k = 0; k < 3; k++) {
-        const r = (0.95 - k * 0.2) * sc;
-        const h = (1.35 - k * 0.15) * sc;
-        dummy.position.set(x, baseY + (1.15 + k * 0.72) * sc, z);
-        dummy.rotation.set(0, k * 0.6, 0);
-        dummy.scale.set(r, h, r);
+      if (i % 4 === 3 && autIdx < 10) {
+        dummy.position.set(x, baseY + 1.45 * sc, z);
+        dummy.rotation.set(rnd(), rnd(), rnd());
+        dummy.scale.set(1.1 * sc, 1.0 * sc, 1.1 * sc);
         dummy.updateMatrix();
-        if (k % 2) pine2Inst.setMatrixAt(p2Idx++, dummy.matrix);
-        else pine1Inst.setMatrixAt(p1Idx++, dummy.matrix);
+        autumnInst.setMatrixAt(autIdx++, dummy.matrix);
+      } else {
+        for (let k = 0; k < 3; k++) {
+          const r = (0.95 - k * 0.2) * sc;
+          const h = (1.35 - k * 0.15) * sc;
+          dummy.position.set(x, baseY + (1.15 + k * 0.72) * sc, z);
+          dummy.rotation.set(0, k * 0.6, 0);
+          dummy.scale.set(r, h, r);
+          dummy.updateMatrix();
+          if (k % 2) pine2Inst.setMatrixAt(p2Idx++, dummy.matrix);
+          else pine1Inst.setMatrixAt(p1Idx++, dummy.matrix);
+        }
       }
     }
+    pine1Inst.count = p1Idx;
+    pine2Inst.count = p2Idx;
+    autumnInst.count = autIdx;
     trunkInst.instanceMatrix.needsUpdate = true;
     pine1Inst.instanceMatrix.needsUpdate = true;
     pine2Inst.instanceMatrix.needsUpdate = true;
-    scene.add(trunkInst, pine1Inst, pine2Inst);
+    autumnInst.instanceMatrix.needsUpdate = true;
+    scene.add(trunkInst, pine1Inst, pine2Inst, autumnInst);
 
     const rockInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), rockMat, 18);
     rockInst.castShadow = true; rockInst.receiveShadow = true;
@@ -401,6 +469,54 @@ export function createScene3D(canvas3d, THREE) {
     }
     rockInst.instanceMatrix.needsUpdate = true;
     scene.add(rockInst);
+
+    // Ahşap savunma kazıkları (yol kenarları)
+    const stakeInst = new THREE.InstancedMesh(new THREE.ConeGeometry(0.11, 1.05, 5), stakeMat, 16);
+    stakeInst.castShadow = true;
+    let stIdx = 0;
+    for (const sx of [-3.35, 3.35]) {
+      for (let k = 0; k < 4; k++) {
+        const z = -9.5 - k * 2.8;
+        dummy.position.set(sx, 0.35, z);
+        dummy.rotation.set(-0.35, 0, sx < 0 ? 0.38 : -0.38);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        stakeInst.setMatrixAt(stIdx++, dummy.matrix);
+        dummy.position.set(sx * 1.08, 0.32, z - 0.55);
+        dummy.rotation.set(-0.25, 0.4, sx < 0 ? 0.45 : -0.45);
+        dummy.updateMatrix();
+        stakeInst.setMatrixAt(stIdx++, dummy.matrix);
+      }
+    }
+    stakeInst.instanceMatrix.needsUpdate = true;
+    scene.add(stakeInst);
+
+    // 10 adet Köprü & Yol Kenarı Ateş Mangalı
+    const brazierPositions = [
+      [-3.65, 0.78, -7.9], [3.65, 0.78, -7.9], [-3.65, 0.78, -5.3], [3.65, 0.78, -5.3],
+      [-3.15, 0.55, -10.8], [3.15, 0.55, -10.8], [-3.15, 0.55, -14.8], [3.15, 0.55, -14.8],
+      [-3.15, 0.55, -18.8], [3.15, 0.55, -18.8],
+    ];
+    const cupInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28, 0.12, 0.55, 6), brazierIronMat, brazierPositions.length);
+    cupInst.castShadow = true;
+    brazierPositions.forEach(([bx, by, bz], idx) => {
+      dummy.position.set(bx, by - 0.2, bz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      cupInst.setMatrixAt(idx, dummy.matrix);
+      const flame = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: tex.softGlow, color: 0xffa638, transparent: true, opacity: 0.92,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      flame.position.set(bx, by + 0.18, bz);
+      flame.scale.set(0.65, 0.95, 1);
+      scene.add(flame);
+      scene.userData.roadFlames = scene.userData.roadFlames || [];
+      scene.userData.roadFlames.push({ sprite: flame, baseY: by + 0.18, seed: idx * 3.1 });
+    });
+    cupInst.instanceMatrix.needsUpdate = true;
+    scene.add(cupInst);
   })();
 
   // ---------------- Karanlık Geçit (Kuzey Portal Z = -22.5) ----------------
@@ -423,14 +539,27 @@ export function createScene3D(canvas3d, THREE) {
       flatShading: true,
     });
 
-    // Sol / sağ dikili rün taşları ve üst kemer
+    // Sol / sağ dikili rün taşları, obsidyen boynuz sütunları ve volkanik kaide
+    const lavaBaseMat = new THREE.MeshStandardMaterial({
+      color: 0x21141c, map: tex.lavaCrack.map, emissive: 0xff4511, emissiveMap: tex.lavaCrack.emissiveMap, emissiveIntensity: 1.5, roughness: 0.75,
+    });
     for (const sx of [-2.45, 2.45]) {
       const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.95, 4.1, 0.95), stoneDarkMat);
       pillar.position.set(sx, 2.0, 0);
       pillar.rotation.z = sx < 0 ? 0.08 : -0.08;
       pillar.castShadow = true;
       portalGroup.add(pillar);
+
+      const hornSpire = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.55, 5), stoneDarkMat);
+      hornSpire.position.set(sx * 1.15, 4.65, 0);
+      hornSpire.rotation.z = sx < 0 ? -0.32 : 0.32;
+      hornSpire.castShadow = true;
+      portalGroup.add(hornSpire);
     }
+    const baseDais = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.6, 0.25, 8), lavaBaseMat);
+    baseDais.position.set(0, 0.12, 0);
+    baseDais.receiveShadow = true;
+    portalGroup.add(baseDais);
     const lintel = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.85, 1.05), stoneDarkMat);
     lintel.position.set(0, 4.1, 0);
     lintel.castShadow = true;
@@ -494,6 +623,8 @@ export function createScene3D(canvas3d, THREE) {
   const castleMaterials = [];
   const wallBanners = [];
   const wallFlames = [];
+  const levelCrystals = [];
+  let levelTrimMesh = null;
   const shieldMeshRef = { mesh: null, mat: null, hitPulse: 0 };
 
   (function buildCastle() {
@@ -624,9 +755,15 @@ export function createScene3D(canvas3d, THREE) {
       addPart(new THREE.CylinderGeometry(0.04, 0.05, 1.2, 6), ironMat, [tx, 7.2, tz]);
       addPart(new THREE.SphereGeometry(0.11, 8, 8), goldMat, [tx, 7.82, tz]);
 
-      // Kule pencereleri (ön güney & doğu/batı)
-      addPart(new THREE.BoxGeometry(0.28, 0.68, 0.1), windowGlowMat, [tx, 2.9, tz + 1.26]);
-      addPart(new THREE.BoxGeometry(0.28, 0.68, 0.1), windowGlowMat, [tx, 1.7, tz + 1.3]);
+      // Kule gövdesinden sarkan dikey kraliyet sancağı (mavi hanedan duvar halısı)
+      const tapMat = new THREE.MeshStandardMaterial({ map: tex.tapestryBlue, roughness: 0.78, side: THREE.DoubleSide });
+      const tap = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.55), tapMat);
+      tap.position.set(tx, 3.05, tz + 1.33);
+      castleGroup.add(tap);
+
+      // Çerçeveli Kemerli Kule Pencereleri
+      addPart(new THREE.BoxGeometry(0.42, 0.82, 0.12), stonePlinthMat, [tx, 1.65, tz + 1.28]);
+      addPart(new THREE.BoxGeometry(0.24, 0.62, 0.14), windowGlowMat, [tx, 1.65, tz + 1.3]);
 
       // Dalgalanan kule sancağı (mavi)
       const banGeo = new THREE.PlaneGeometry(0.95, 0.5, 6, 2);
@@ -636,6 +773,11 @@ export function createScene3D(canvas3d, THREE) {
       ban.castShadow = true;
       castleGroup.add(ban);
       wallBanners.push({ mesh: ban, origPos: banGeo.attributes.position.array.slice(), phase: tx });
+    }
+
+    // Açılı taş payandalar (kale kaidesini görkemli biçimde zemine oturtur)
+    for (const bx of [-5.5, -2.5, 2.5, 5.5]) {
+      addPart(new THREE.BoxGeometry(0.65, 1.5, 0.9), stonePlinthMat, [bx, 0.75, 0.45], [-0.25, 0, 0]);
     }
 
     // Yan sur bağlantıları (kulelerden ana kaleye)
@@ -665,15 +807,33 @@ export function createScene3D(canvas3d, THREE) {
     castleGroup.add(mainBan);
     wallBanners.push({ mesh: mainBan, origPos: mainBanGeo.attributes.position.array.slice(), phase: 0 });
 
-    // Güney Büyük Kale Kapısı (kameraya bakan meşe + demir kapı & hanedan arması)
-    addPart(new THREE.BoxGeometry(2.15, 2.15, 0.35), stonePlinthMat, [0, 1.1, 0.45]);
-    addPart(new THREE.BoxGeometry(1.55, 1.85, 0.22), oakGateMat, [0, 0.95, 0.52]);
+    // Güney Büyük Kale Kapısı (taş basamak + kemerli meşe kapı & hanedan arması)
+    addPart(new THREE.BoxGeometry(2.55, 0.18, 0.85), stonePlinthMat, [0, 0.09, 0.88]);
+    addPart(new THREE.BoxGeometry(2.25, 2.2, 0.38), stonePlinthMat, [0, 1.12, 0.45]);
+    addPart(new THREE.BoxGeometry(1.55, 1.85, 0.22), oakGateMat, [0, 0.98, 0.54]);
     // Altın arma kalkanı (kapı üstünde)
-    addPart(new THREE.CylinderGeometry(0.48, 0.18, 0.62, 6), goldMat, [0, 2.55, 0.56], [Math.PI / 2, 0, 0]);
-    addPart(new THREE.CylinderGeometry(0.36, 0.14, 0.48, 6), new THREE.MeshStandardMaterial({ color: 0x2055b8, roughness: 0.4 }), [0, 2.55, 0.6]);
-    // Güney duvarı sıcak kemerli pencereler
-    addPart(new THREE.BoxGeometry(0.36, 0.72, 0.14), windowGlowMat, [-1.3, 2.35, 0.48]);
-    addPart(new THREE.BoxGeometry(0.36, 0.72, 0.14), windowGlowMat, [1.3, 2.35, 0.48]);
+    addPart(new THREE.CylinderGeometry(0.5, 0.18, 0.65, 6), goldMat, [0, 2.55, 0.58], [Math.PI / 2, 0, 0]);
+    addPart(new THREE.CylinderGeometry(0.38, 0.14, 0.5, 6), new THREE.MeshStandardMaterial({ color: 0x2055b8, roughness: 0.4 }), [0, 2.55, 0.62]);
+    // Çerçeveli güney duvarı sıcak pencereleri
+    addPart(new THREE.BoxGeometry(0.54, 0.9, 0.14), stonePlinthMat, [-1.32, 2.35, 0.46]);
+    addPart(new THREE.BoxGeometry(0.34, 0.7, 0.16), windowGlowMat, [-1.32, 2.35, 0.49]);
+    addPart(new THREE.BoxGeometry(0.54, 0.9, 0.14), stonePlinthMat, [1.32, 2.35, 0.46]);
+    addPart(new THREE.BoxGeometry(0.34, 0.7, 0.16), windowGlowMat, [1.32, 2.35, 0.49]);
+
+    // Seviye İlerleme Süslemeleri (Seviye 2+: Altın Taç Şerit | Seviye 3+: Süzülen Kule Kristalleri)
+    levelTrimMesh = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.16, 0.22), goldMat);
+    levelTrimMesh.position.set(0, 2.55, -4.45);
+    levelTrimMesh.visible = false;
+    castleGroup.add(levelTrimMesh);
+
+    const crystalMat = new THREE.MeshStandardMaterial({ color: 0x70c4ff, emissive: 0x3ea8ff, emissiveIntensity: 1.8, metalness: 0.6, roughness: 0.2, flatShading: true });
+    for (const cx of [-4.75, 4.75]) {
+      const cry = new THREE.Mesh(new THREE.OctahedronGeometry(0.34, 0), crystalMat);
+      cry.position.set(cx, 8.35, -2.35);
+      cry.visible = false;
+      castleGroup.add(cry);
+      levelCrystals.push(cry);
+    }
 
     // Kale Hasar Çatlak Dekalleri (Can azaldıkça görünür olur)
     const crackMat = new THREE.MeshBasicMaterial({ map: tex.stoneDamaged.map, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -942,7 +1102,7 @@ export function createScene3D(canvas3d, THREE) {
   }
 
   // Mermi materyalleri & geometrileri (paylaşımlı, bellek sızıntısı sıfır)
-  const arrowGroupGeo = new THREE.CylinderGeometry(0.025, 0.015, 0.72, 5);
+  const arrowGroupGeo = new THREE.CylinderGeometry(0.032, 0.014, 0.95, 5);
   arrowGroupGeo.rotateX(Math.PI / 2);
   const meteorGeo = new THREE.DodecahedronGeometry(0.55, 1);
   const arrowMatCache = new Map();
@@ -1056,8 +1216,13 @@ export function createScene3D(canvas3d, THREE) {
     camera.lookAt(CAM_TARGET);
     camera.updateMatrixWorld(true);
 
-    // Gökyüzü flaşı, meşaleler, hendek suyu ve portal animasyonu
+    // Gökyüzü flaşı, kriz/2x modu, bulutlar, ateşböcekleri, meşaleler, hendek suyu ve portal animasyonu
     skyUniforms.uTime.value = t;
+    const isFrenzy = G.phase === 'battle' && (G.timeLeft <= 30 || G.overtime);
+    const isCrisis = G.phase === 'battle' && hpPct < 0.35;
+    skyUniforms.uFrenzy.value += ((isFrenzy ? 1 : 0) - skyUniforms.uFrenzy.value) * Math.min(1, dt * 3);
+    skyUniforms.uCrisis.value += ((isCrisis ? 1 : 0) - skyUniforms.uCrisis.value) * Math.min(1, dt * 3);
+
     if (G.flash && G.flash.a > 0.01) {
       skyUniforms.uFlash.value = G.flash.a * 0.55;
       skyUniforms.uFlashCol.value.set(G.flash.color);
@@ -1065,15 +1230,48 @@ export function createScene3D(canvas3d, THREE) {
       skyUniforms.uFlash.value = Math.max(0, skyUniforms.uFlash.value - dt * 2.5);
     }
 
+    // Süzülen bulutlar & ateşböcekleri
+    const cDummy = new THREE.Object3D();
+    for (let i = 0; i < cloudData.length; i++) {
+      const cl = cloudData[i];
+      cl.x += cl.v * dt;
+      if (cl.x > 16) cl.x = -16;
+      cDummy.position.set(cl.x, cl.y, cl.z);
+      cDummy.scale.set(cl.sx, cl.sy, cl.sz);
+      cDummy.updateMatrix();
+      cloudInst.setMatrixAt(i, cDummy.matrix);
+    }
+    cloudInst.instanceMatrix.needsUpdate = true;
+    if (fireflies) fireflies.rotation.y = Math.sin(t * 0.15) * 0.08;
+
     tex.waterNormal.bumpMap.offset.x = (t * 0.04) % 1;
     tex.waterNormal.bumpMap.offset.y = (t * 0.015) % 1;
 
-    torchLightL.intensity = 6.0 + Math.sin(t * 14) * 0.9 + Math.random() * 0.5;
-    torchLightR.intensity = 6.0 + Math.cos(t * 13) * 0.9 + Math.random() * 0.5;
+    const torchBoost = isFrenzy ? 1.35 : 1.0;
+    torchLightL.intensity = (6.0 + Math.sin(t * 14) * 0.9 + Math.random() * 0.5) * torchBoost;
+    torchLightR.intensity = (6.0 + Math.cos(t * 13) * 0.9 + Math.random() * 0.5) * torchBoost;
     for (const f of wallFlames) {
-      const fl = 1 + Math.sin(t * 16 + f.seed) * 0.14;
+      const fl = (1 + Math.sin(t * 16 + f.seed) * 0.14) * torchBoost;
       f.sprite.scale.set(0.66 * fl, 0.92 * fl, 1);
       f.sprite.position.y = f.baseY + (fl - 1) * 0.2;
+    }
+    if (scene.userData.roadFlames) {
+      for (const rf of scene.userData.roadFlames) {
+        const fl = (1 + Math.sin(t * 15 + rf.seed) * 0.16) * torchBoost;
+        rf.sprite.scale.set(0.62 * fl, 0.92 * fl, 1);
+        rf.sprite.position.y = rf.baseY + (fl - 1) * 0.15;
+      }
+    }
+
+    // Seviye ilerleme süsleri
+    if (levelTrimMesh) levelTrimMesh.visible = G.level >= 2;
+    for (let i = 0; i < levelCrystals.length; i++) {
+      const cry = levelCrystals[i];
+      cry.visible = G.level >= 3;
+      if (cry.visible) {
+        cry.position.y = 8.4 + Math.sin(t * 2.5 + i * 2) * 0.18;
+        cry.rotation.y = t * 1.4;
+      }
     }
 
     // Dalgalanan 3D bayraklar
@@ -1111,25 +1309,28 @@ export function createScene3D(canvas3d, THREE) {
       });
     }
 
-    // Kale hasar çatlakları, flaş, ateş/duman ve kalkan
+    // Kale hasar çatlakları, flaş, acil durum alarmı, ateş/duman ve kalkan
     const crackMat = castleGroup.userData.crackMat;
-    if (crackMat) crackMat.opacity = hpPct < 0.78 ? Math.min(0.95, (0.78 - hpPct) / 0.55) : 0;
+    if (crackMat) crackMat.opacity = hpPct < 0.75 ? Math.min(0.95, (0.75 - hpPct) / 0.5) : 0;
 
     if (G.castle.flash > 0.05) {
       for (const m of castleMaterials) { m.emissive.setHex(0xffd896); m.emissiveIntensity = G.castle.flash * 0.55; }
+    } else if (isCrisis) {
+      const pulse = 0.18 + Math.sin(t * 6) * 0.12;
+      for (const m of castleMaterials) { m.emissive.setHex(0x991620); m.emissiveIntensity = pulse; }
     } else if (castleMaterials[0].emissiveIntensity > 0) {
       for (const m of castleMaterials) { m.emissiveIntensity = 0; }
     }
 
-    if (hpPct < 0.5 && G.phase !== 'intro' && Math.random() < 0.45) {
+    if (hpPct < 0.6 && G.phase !== 'intro' && Math.random() < (isCrisis ? 0.85 : 0.45)) {
       const sx = (Math.random() - 0.5) * 7.2;
       const sz = -3.8 + Math.random() * 3.6;
       spawnParticle3D(sx, 2.2 + Math.random() * 1.5, sz, {
-        vx: (Math.random() - 0.5) * 0.6, vy: 1.6 + Math.random() * 1.8, vz: (Math.random() - 0.5) * 0.6,
-        life: 0.75, size: 0.65, color: Math.random() < 0.5 ? '#ff8b2c' : '#ffd24d',
+        vx: (Math.random() - 0.5) * 0.6, vy: 1.8 + Math.random() * 2.0, vz: (Math.random() - 0.5) * 0.6,
+        life: 0.8, size: isCrisis ? 0.85 : 0.65, color: Math.random() < 0.5 ? '#ff7b24' : '#ffd24d',
       });
-      if (Math.random() < 0.35) {
-        spawnParticle3D(sx, 2.8, sz, { vx: 0.3, vy: 1.2, vz: 0, life: 1.8, size: 1.4, color: '#2b2830', smoke: true, add: false });
+      if (Math.random() < (isCrisis ? 0.6 : 0.35)) {
+        spawnParticle3D(sx, 2.8, sz, { vx: 0.3, vy: 1.2, vz: 0, life: 1.8, size: 1.5, color: '#2b2830', smoke: true, add: false });
       }
     }
 

@@ -216,15 +216,25 @@ export function createHUD(canvas2d) {
     // ---- Bilgi Satırı (y = 172..224)
     const rowY = 172;
     const curGoal = Math.max(G.goalAcc.def, G.goalAcc.atk);
-    forgedPanel(c, 20, rowY, 258, 52, 12, '#a88744');
-    forgedPanel(c, 288, rowY, 224, 52, 12, G.timeLeft < 30 && G.phase === 'battle' ? '#d94854' : '#a88744');
+    const goalPct = clamp(curGoal / 25, 0, 1);
+    forgedPanel(c, 20, rowY, 258, 52, 12, curGoal >= 20 ? '#ffd05c' : '#a88744');
+    if (goalPct > 0.01) {
+      c.save(); rr(c, 23, rowY + 3, 252, 46, 10); c.clip();
+      const pulse = curGoal >= 20 ? 0.52 + 0.25 * Math.sin(G.time * 8) : 0.38;
+      const gg = c.createLinearGradient(23, 0, 275, 0);
+      gg.addColorStop(0, `rgba(184,122,22,${pulse})`);
+      gg.addColorStop(1, `rgba(245,200,72,${pulse + 0.14})`);
+      c.fillStyle = gg; c.fillRect(23, rowY + 3, Math.max(8, 252 * goalPct), 46);
+      c.restore();
+    }
+    forgedPanel(c, 288, rowY, 224, 52, 12, (G.timeLeft < 30 || G.overtime) && G.phase === 'battle' ? '#d94854' : '#a88744');
     forgedPanel(c, 522, rowY, 278, 52, 12, '#a8647c');
     forgedPanel(c, 810, rowY, 250, 52, 12, '#a88744');
 
     c.save(); c.textBaseline = 'middle';
     // Seviye & Süper Dalga
     drawIcon(c, 'bolt', 44, rowY + 26, 0.95, '#ecc15e');
-    c.textAlign = 'center'; c.fillStyle = '#f3dfab'; c.font = `900 22px ${FONT}`;
+    c.textAlign = 'center'; c.fillStyle = curGoal >= 20 ? '#fff7d6' : '#f3dfab'; c.font = `900 22px ${FONT}`;
     c.fillText(`SEVİYE ${G.level} • ${curGoal}/25`, 158, rowY + 27);
 
     // Kalan Süre
@@ -232,7 +242,7 @@ export function createHUD(canvas2d) {
     const mm = String(Math.floor(tl / 60)).padStart(2, '0');
     const ss = String(tl % 60).padStart(2, '0');
     drawIcon(c, 'hourglass', 318, rowY + 26, 0.9, '#e0b862');
-    c.fillStyle = G.timeLeft < 30 && G.phase === 'battle' ? (Math.sin(G.time * 8) > 0 ? '#ff6f7a' : '#fff5e4') : '#f7f2e6';
+    c.fillStyle = (G.timeLeft < 30 || G.overtime) && G.phase === 'battle' ? (Math.sin(G.time * 8) > 0 ? (G.overtime ? '#ff9f1c' : '#ff6f7a') : '#fff5e4') : '#f7f2e6';
     c.font = `900 30px ${FONT}`;
     c.fillText(`${mm}:${ss}`, 416, rowY + 27);
 
@@ -337,6 +347,11 @@ export function createHUD(canvas2d) {
       c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
       c.font = `800 18px ${FONT}`; c.fillStyle = '#ffb5bc';
       c.fillText('Sunucuya bağlanılıyor...', barX, 379); c.restore();
+    } else if (G.overtime && G.phase === 'battle') {
+      forgedPanel(c, barX - 245, 362, 490, 32, 14, '#ff9f1c');
+      c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = `900 18px ${FONT}`; c.fillStyle = Math.sin(G.time * 9) > 0 ? '#ffd26b' : '#ffffff';
+      c.fillText('UZATMA TURU! 2x GÜÇ • SON ŞANS!', barX, 379); c.restore();
     } else if (G.combo.timer > 0 && G.combo.count >= 2) {
       const pct = clamp(G.combo.timer / G.combo.maxT, 0, 1);
       const mult = G.combo.count >= 20 ? '3x GÜÇ!' : G.combo.count >= 8 ? '2x GÜÇ!' : 'KOMBO!';
@@ -351,6 +366,7 @@ export function createHUD(canvas2d) {
       c.restore();
     } else {
       const activeBoss = G.units.find((u) => !u.dead && u.kind === 'boss');
+      const hpPct = G.castle.hp / G.castle.max;
       if (activeBoss) {
         const bp = clamp(activeBoss.hp / activeBoss.maxHp, 0, 1);
         c.save();
@@ -359,6 +375,33 @@ export function createHUD(canvas2d) {
         c.font = `900 18px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.fillStyle = '#fff'; c.fillText(`İBLİS LORDU: ${fmt(activeBoss.hp)} / ${fmt(activeBoss.maxHp)}`, barX, 379);
         c.restore();
+      } else if (G.phase === 'battle' && hpPct < 0.35) {
+        forgedPanel(c, barX - 260, 362, 520, 32, 14, '#e04856');
+        c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = `900 17px ${FONT}`; c.fillStyle = Math.sin(G.time * 7) > 0 ? '#ffb5be' : '#ffffff';
+        c.fillText('SON SAVUNMA! Parfüm=Kalkan • Buket=Son Darbe!', barX, 379); c.restore();
+      } else if (G.phase === 'battle' && G.nextBossT > 0 && G.nextBossT <= 15) {
+        forgedPanel(c, barX - 210, 362, 420, 32, 14, '#ff8b4a');
+        c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+        drawIcon(c, 'swords', barX - 184, 378, 0.85, '#ffb067');
+        c.font = `900 18px ${FONT}`; c.fillStyle = '#ffe0b8';
+        c.fillText(`DEV DALGA GELİYOR: ${Math.ceil(G.nextBossT)} sn`, barX + 10, 379); c.restore();
+      } else if (G.streak && G.streak.count >= 2) {
+        const sTeam = G.streak.team === 'def';
+        forgedPanel(c, barX - 235, 362, 470, 32, 14, sTeam ? '#4da3ff' : '#ff5c6b');
+        c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+        drawIcon(c, sTeam ? 'shield' : 'skull', barX - 208, 378, 0.85, sTeam ? '#7bc2ff' : '#ff8a95');
+        c.font = `900 18px ${FONT}`; c.fillStyle = '#f8efd4';
+        const stTxt = G.phase === 'battle'
+          ? `${G.streak.count} TUR SERİSİ • Dev Dalga: ${Math.max(1, Math.ceil(G.nextBossT))} sn`
+          : `${sTeam ? 'KORUYUCULAR' : 'YIKICILAR'} ${G.streak.count} TUR SERİSİ!`;
+        c.fillText(stTxt, barX + 10, 379); c.restore();
+      } else if (G.phase === 'battle' && G.nextBossT > 0) {
+        forgedPanel(c, barX - 175, 362, 350, 32, 14, '#9b6f42');
+        c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+        drawIcon(c, 'hourglass', barX - 148, 378, 0.78, '#ecc15e');
+        c.font = `800 18px ${FONT}`; c.fillStyle = '#f3dfab';
+        c.fillText(`DEV DALGA: ${Math.ceil(G.nextBossT)} sn`, barX + 10, 379); c.restore();
       } else if (G.lastChamp && G.lastChamp.user) {
         c.save();
         c.font = `800 18px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -367,6 +410,29 @@ export function createHUD(canvas2d) {
         forgedPanel(c, barX - w / 2, 362, w, 32, 12, '#c59e4c');
         drawIcon(c, 'crown', barX - w / 2 + 22, 378, 0.85, '#e8bf5e');
         c.fillStyle = '#f6dfb0'; c.fillText(ctxt, barX + 10, 379);
+        c.restore();
+      }
+    }
+
+    // ---- Taht Mücadelesi Rozetleri (y = 404..446)
+    if (G.throne && (G.throne.def || G.throne.atk)) {
+      const thrones = [
+        { item: G.throne.def, x: 20, w: 340, col: '#4da3ff', brd: '#4da3ff', label: 'KRAL' },
+        { item: G.throne.atk, x: 720, w: 340, col: '#ff6e7c', brd: '#d94854', label: 'LORD' },
+      ];
+      for (const th of thrones) {
+        if (!th.item || !th.item.user) continue;
+        forgedPanel(c, th.x, 404, th.w, 42, 12, th.brd);
+        drawAvatar(c, th.item.user, th.x + 24, 425, 15, '#ecc15a');
+        drawIcon(c, 'crown', th.x + 48, 425, 0.78, '#ecc15a');
+        c.save(); c.textBaseline = 'middle'; c.textAlign = 'left';
+        c.font = `900 17px ${FONT}`; c.fillStyle = th.col;
+        c.fillText(`${th.label}:`, th.x + 62, 426);
+        c.fillStyle = '#fff9eb';
+        c.fillText(fitText(c, th.item.user.nickname, 150), th.x + 118, 426);
+        c.textAlign = 'right'; c.fillStyle = '#ecc15a';
+        c.fillText(`${fmt(th.item.pts)}`, th.x + th.w - 30, 426);
+        drawIcon(c, 'diamond', th.x + th.w - 16, 425, 0.68, '#7fd6ff');
         c.restore();
       }
     }
@@ -382,7 +448,7 @@ export function createHUD(canvas2d) {
       const vis = scene3d.unitVisuals.get(u.id);
       const hOff = vis ? vis.height + 0.35 : 2.1;
       const sc = scene3d.project(p3.x, p3.y + hOff, p3.z);
-      if (!sc.visible || sc.y < 410 || sc.y > 1445) continue;
+      if (!sc.visible || sc.y < 402 || sc.y > 1445) continue;
       projected.push({ u, sc, size: KINDS[u.kind].size });
     }
     projected.sort((a, b) => a.sc.y - b.sc.y);
@@ -402,36 +468,40 @@ export function createHUD(canvas2d) {
       }
     }
 
-    // İsim etiketleri (büyük birimler & son doğanlar öncelikli, üst üste binmeden temiz kalır)
+    // İsim etiketleri (büyük birimler & son doğanlar öncelikli, üst üste binmeden ve Taht rozetlerine değmeden temiz kalır)
     const ownerTags = projected.filter((it) => it.u.owner).sort((a, b) => (b.size - a.size) || (b.u.id - a.u.id));
     const placed = [];
+    if (G.throne && G.throne.def && G.throne.def.user) placed.push({ cx: 190, cy: 425, w: 356, h: 48 });
+    if (G.throne && G.throne.atk && G.throne.atk.user) placed.push({ cx: 890, cy: 425, w: 356, h: 48 });
     for (const { u, sc, size } of ownerTags) {
-      if (placed.length >= 12) break;
-      const fs = Math.round(clamp(16 + size * 2.5, 16, 22));
+      if (placed.length >= 14) break;
+      const elite = size >= 1.6;
+      const fs = Math.round(clamp((elite ? 18 : 16) + size * 2.5, 16, 24));
       c.font = `800 ${fs}px ${FONT}`;
-      const name = fitText(c, u.owner.nickname, 130);
-      const ar = fs * 0.56;
-      const w = c.measureText(name).width + ar * 2 + 12;
-      const h = fs + 6;
+      const name = fitText(c, u.owner.nickname, elite ? 150 : 130);
+      const ar = fs * (elite ? 0.68 : 0.56);
+      const w = c.measureText(name).width + ar * 2 + 14;
+      const h = fs + (elite ? 10 : 6);
       const x = sc.x - w / 2;
       const y = sc.y - h - 6;
 
       let overlap = false;
       for (const box of placed) {
-        if (Math.abs(box.cx - sc.x) < (box.w + w) * 0.45 && Math.abs(box.cy - (y + h / 2)) < 24) {
+        const minDy = box.h ? (box.h + h) * 0.52 : 24;
+        if (Math.abs(box.cx - sc.x) < (box.w + w) * 0.48 && Math.abs(box.cy - (y + h / 2)) < minDy) {
           overlap = true; break;
         }
       }
       if (overlap) continue;
-      placed.push({ cx: sc.x, cy: y + h / 2, w });
+      placed.push({ cx: sc.x, cy: y + h / 2, w, h });
 
       c.save();
-      c.fillStyle = 'rgba(13,16,24,0.82)';
+      c.fillStyle = elite ? 'rgba(22,18,12,0.9)' : 'rgba(13,16,24,0.82)';
       rr(c, x, y, w, h, 8); c.fill();
-      c.strokeStyle = u.team === 'def' ? '#4a98f0' : '#df4b58';
-      c.lineWidth = 1.6; c.stroke();
-      drawAvatar(c, u.owner, x + ar + 3, y + h / 2, ar, null);
-      c.fillStyle = '#f5f2ea';
+      c.strokeStyle = elite ? '#ecc15a' : (u.team === 'def' ? '#4a98f0' : '#df4b58');
+      c.lineWidth = elite ? 2.4 : 1.6; c.stroke();
+      drawAvatar(c, u.owner, x + ar + 3, y + h / 2, ar, elite ? '#ecc15a' : null);
+      c.fillStyle = elite ? '#fff5d4' : '#f5f2ea';
       c.textAlign = 'left'; c.textBaseline = 'middle';
       c.fillText(name, x + ar * 2 + 7, y + h / 2 + 1);
       c.restore();
@@ -556,7 +626,7 @@ export function createHUD(canvas2d) {
   }
 
   function drawToasts(c, G) {
-    let y = 488;
+    let y = (G.throne && (G.throne.def || G.throne.atk)) ? 458 : 410;
     for (let i = 0; i < G.toasts.length; i++) {
       const t = G.toasts[i];
       const isDef = t.team === 'def';
@@ -602,6 +672,7 @@ export function createHUD(canvas2d) {
     let text = null, color = null;
     const pct = G.castle.hp / G.castle.max;
     if (banner && banner.life > 0) { text = banner.text; color = banner.color; }
+    else if (G.phase === 'battle' && G.overtime) { text = 'UZATMA: SON 15 SANİYE • TÜM HEDİYELER 2x GÜÇLÜ!'; color = '#ff9f1c'; }
     else if (G.phase === 'battle' && G.timeLeft <= 30) { text = 'SON 30 SANİYE: TÜM HEDİYELER 2x GÜÇLÜ!'; color = '#f5cb5c'; }
     else if (G.phase === 'battle' && pct < 0.3) { text = 'KALE TEHLİKEDE! Hediye at, kaleyi kurtar!'; color = '#ff5a66'; }
     if (!text) return;
