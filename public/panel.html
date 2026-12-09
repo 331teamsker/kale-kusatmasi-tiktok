@@ -79,7 +79,7 @@
       <h2>🎁 Hediye & Etkileşim Rehberi (Yayına Ekleme Tablosu)</h2>
       <button class="gold" id="btnCopyGuide" style="margin-left:auto;padding:7px 13px;font-size:13px">📋 Yayına Kopyala</button>
     </div>
-    <p class="muted" style="margin:0 0 12px">Artık chate 1/2 yazmaya gerek yok! Her hediye doğrudan kendi tarafını tetikler — <b>aynı tablodaki hediyeleri TikTok LIVE Studio'da üst üste ekleyebilirsin:</b></p>
+    <p class="muted" style="margin:0 0 12px"><b>12 Hediye Doğrudan</b> çalışır (chate 1/2 yazmaya gerek kalmadan kendi tarafını tetikler). <b>Beğeni, Takip ve Paylaşım</b> için ise izleyiciler chate <code>1</code> (KORU) veya <code>2</code> (YIK) yazabilir:</p>
     <div class="guide-wrap">
       <table class="guide-table" id="giftGuideTable">
         <thead>
@@ -96,12 +96,12 @@
       </table>
     </div>
     <div class="bonus-grid">
-      <div class="bonus-item"><b>🎁 Doğrudan Hediye:</b> Chate <code>1</code>/<code>2</code> yazmaya gerek yok — her hediye kendi etkisini anında uygular!</div>
-      <div class="bonus-item"><b>❤️ Her 50 Beğeni:</b> 1 Şövalye + 5 Ok Yağmuru + %0.5 Can (Kaleyi korur)</div>
-      <div class="bonus-item"><b>💖 Her 500 Beğeni:</b> BEĞENİ PATLAMASI! 3 Okçu + 3 sn Kalkan + %3 Can</div>
-      <div class="bonus-item"><b>➕ Takip &amp; 🔗 Paylaş:</b> Takip ➜ 1 Şövalye + Ok &nbsp;|&nbsp; Paylaş ➜ 2 Okçu</div>
-      <div class="bonus-item"><b>⚡ Süper Dalga (25 Hediye):</b> KORU ➜ Altın Golem +%5 can &nbsp;|&nbsp; YIK ➜ Dev Trol</div>
-      <div class="bonus-item"><b>🔥 Kombo &amp; Son 30 sn:</b> 8+ hediye = 2x, 20+ = 3x (1–5 💎); son 30 sn tüm hediyeler 2x &nbsp;•&nbsp; <b>🎯 Tıkla:</b> Kaleden ok at!</div>
+      <div class="bonus-item"><b>🎁 12 Hediye Doğrudan:</b> Chate <code>1</code>/<code>2</code> yazmadan her hediye kendi tarafını anında tetikler!</div>
+      <div class="bonus-item"><b>💬 Beğeni Tarafı (1 / 2):</b> Yorumda <code>1</code> = KORU beğenisi, <code>2</code> = YIK beğenisi (yazmayanlar KORU sayılır; istenince değiştirilebilir).</div>
+      <div class="bonus-item"><b>❤️ Her 50 Beğeni:</b> KORU ➜ 1 Şövalye + 5 Ok + %0.5 Can &nbsp;|&nbsp; YIK ➜ 2 Goblin + Ateş Topu</div>
+      <div class="bonus-item"><b>💖 Her 500 Beğeni:</b> KORU ➜ 3 Okçu + 3 sn Kalkan + %3 Can &nbsp;|&nbsp; YIK ➜ 3 Ork + 3 Ateş Topu</div>
+      <div class="bonus-item"><b>➕ Takip &amp; 🔗 Paylaş:</b> Takip ➜ 1 Şövalye+Ok / 2 Goblin+Ateş &nbsp;|&nbsp; Paylaş ➜ 2 Okçu / 2 Ork</div>
+      <div class="bonus-item"><b>⚡ Süper Dalga &amp; Kombo:</b> 25 Hediye = Altın Golem / Dev Trol • 8+/20+ Kombo • Son 30 sn 2x • <b>🎯 Tıkla:</b> Ok at!</div>
     </div>
   </section>
 
@@ -133,16 +133,20 @@
     </div>
     <div class="sim-grid" id="tiers"></div>
     <div class="row" style="margin-top:10px">
-      <button id="sLike50">❤️ 50 Beğeni</button>
-      <button id="sLike500">💖 500 Beğeni</button>
+      <button class="blue" id="sLikeDef50">❤️ 50 Beğeni (KORU)</button>
+      <button class="red" id="sLikeAtk50">🔥 50 Beğeni (YIK)</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="blue" id="sLikeDef500">💙 500 Beğeni (KORU)</button>
+      <button class="red" id="sLikeAtk500">💥 500 Beğeni (YIK)</button>
+    </div>
+    <div class="row" style="margin-top:8px">
       <button id="sFollow">➕ Takip</button>
       <button id="sShare">🔗 Paylaş</button>
-    </div>
-    <div class="row" style="margin-top:10px">
       <button id="sStreak">🌹 Gül serisi x15</button>
       <button id="sChaos">🌪️ Kaos testi (60 olay)</button>
     </div>
-    <p class="muted">Her buton chate 1/2 yazmadan gerçek TikTok hediyesi gibi doğrudan oyuna düşer (seri mantığı dahil).</p>
+    <p class="muted">Hediye butonları chate 1/2 yazmadan doğrudan kendi tarafını tetikler; beğeni butonları chate <code>1</code> / <code>2</code> yazan izleyicileri simüle eder.</p>
   </section>
 
   <section class="card">
@@ -173,7 +177,7 @@
     </div>
     <label>Kalede görünen yayıncı adı</label>
     <input id="setName" placeholder="Boşsa TikTok kullanıcı adı">
-    <label>Listede olmayan diğer hediyeler (ör. Donut, Galaksi)</label>
+    <label>Listede olmayan diğer hediyeler (taraf seçmemişse)</label>
     <select id="setTeam">
       <option value="def">KORU tarafında çalışsın (önerilen)</option>
       <option value="atk">YIK tarafında çalışsın</option>
@@ -193,9 +197,9 @@
       <li><b>OBS / Mobil Test:</b> Kaynak ekle → <b>Tarayıcı</b> → URL <code class="gameUrl">http://localhost:8080/</code>, genişlik <code>1080</code>, yükseklik <code>1920</code>. Kendin kontrol etmek için sağ üstten <b>📱 9:16 Mobil Pencere Aç</b> butonunu kullanabilirsin.</li>
       <li><b>Sade Oyun Ekranı:</b> Oyun ekranında hediye görselleri yer almaz; yukarıdaki 12 hediyeyi TikTok LIVE Studio'da istediğin köşeye kendin ekleyebilirsin.</li>
       <li><b>Hizalama Kontrolü:</b> Yukarıdaki <i>TikTok güvenli alan kılavuzu</i>nu açıp oyun ekranında üst/alt kırmızı alanlara hiçbir bilginin taşmadığını kontrol edebilirsin.</li>
-      <li>Yukarıdan kullanıcı adınla <b>Bağlan</b>. Durum yeşil olunca hediyeler oyuna düşer.</li>
+      <li>Yukarıdan kullanıcı adınla <b>Bağlan</b>. Durum yeşil olunca hediyeler ve beğeniler oyuna düşer.</li>
     </ol>
-    <p class="muted">İzleyicilere söyle: <b>Her hediyenin kendi görevi var!</b> Koruma hediyeleri at, beğen (50 &amp; 500 beğeni) ve takip et = Kaleyi Koru; saldırı hediyeleri at = Kaleyi Yık!</p>
+    <p class="muted">İzleyicilere söyle: <b>12 Hediye doğrudan çalışır!</b> Ücretsiz destek için chate <code>1</code> yaz + beğen = <b>KORU</b>, <code>2</code> yaz + beğen = <b>YIK</b>!</p>
   </section>
 
   <section class="card">
@@ -238,15 +242,22 @@ function simGift(g, count = 1, nick) {
     box.appendChild(b);
   });
 })();
-$('sLike50').onclick = () => socket.emit('simulate', { type: 'like', nickname: simUser('def'), count: 50 });
-$('sLike500').onclick = () => socket.emit('simulate', { type: 'like', nickname: simUser('def'), count: 500 });
+function simLike(team, count) {
+  const nickname = simUser(team);
+  socket.emit('simulate', { type: 'chat', nickname, comment: team === 'def' ? '1' : '2' });
+  setTimeout(() => socket.emit('simulate', { type: 'like', nickname, count }), 40);
+}
+$('sLikeDef50').onclick = () => simLike('def', 50);
+$('sLikeAtk50').onclick = () => simLike('atk', 50);
+$('sLikeDef500').onclick = () => simLike('def', 500);
+$('sLikeAtk500').onclick = () => simLike('atk', 500);
 $('sFollow').onclick = () => socket.emit('simulate', { type: 'follow', nickname: simUser('def') });
 $('sShare').onclick = () => socket.emit('simulate', { type: 'share', nickname: simUser('def') });
 $('sStreak').onclick = () => simGift(SIM_GIFTS[0], 15);
 $('sChaos').onclick = () => {
   for (let i = 0; i < 60; i++) setTimeout(() => {
     if (Math.random() < 0.25) {
-      socket.emit('simulate', { type: 'like', nickname: simUser('def'), count: 50 });
+      simLike(Math.random() < 0.5 ? 'def' : 'atk', 50);
     } else {
       const r = Math.random();
       const idx = r < 0.5 ? Math.floor(Math.random() * 2) : r < 0.78 ? 2 + Math.floor(Math.random() * 2) : r < 0.9 ? 4 + Math.floor(Math.random() * 2) : r < 0.96 ? 6 + Math.floor(Math.random() * 2) : 8 + Math.floor(Math.random() * 4);
@@ -257,10 +268,10 @@ $('sChaos').onclick = () => {
 document.querySelectorAll('.gameUrl').forEach((el) => { el.textContent = location.origin + '/'; });
 $('btnOpenMobile').onclick = () => window.open('/', 'kale_mobile', 'width=540,height=960,resizable=yes');
 const GUIDE_TEXT = [
-  'KALE KUŞATMASI — 12 HEDİYE & BEĞENİ REHBERİ',
-  'KORU 🛡️: Gül (1💎)=2 Şövalye | Parmak Kalp (5💎)=3 Okçu | Parfüm (20💎)=8 sn Kalkan+%8 Can | Kovboy Şapka (99💎)=14 Yıldırım | Gözlük (199💎)=Altın Ejderha | Yüzük (300💎)=Kutsal Kalkan',
-  'YIK 💀: TikTok (1💎)=3 Goblin | Nazar (5💎)=3 Ork | Buket (20💎)=Dev Trol | TikTok Şapka (99💎)=8 Meteor | Taç (199💎)=Kara Ejderha | Kanat/Maske (300💎)=Kıyamet',
-  'BEĞENİ & DESTEK ❤️: 50 Beğeni = 1 Şövalye + Ok Yağmuru | 500 Beğeni = 3 Okçu + 3 sn Kalkan | Takip = 1 Şövalye + Ok | Paylaş = 2 Okçu | 25 Hediye = Süper Dalga'
+  'KALE KUŞATMASI — 12 HEDİYE & 1/2 BEĞENİ REHBERİ',
+  'KORU HEDİYELERİ 🛡️ (Doğrudan): Gül (1💎)=2 Şövalye | Parmak Kalp (5💎)=3 Okçu | Parfüm (20💎)=8 sn Kalkan+%8 Can | Kovboy Şapka (99💎)=14 Yıldırım | Gözlük (199💎)=Altın Ejderha | Yüzük (300💎)=Kutsal Kalkan',
+  'YIK HEDİYELERİ 💀 (Doğrudan): TikTok (1💎)=3 Goblin | Nazar (5💎)=3 Ork | Buket (20💎)=Dev Trol | TikTok Şapka (99💎)=8 Meteor | Taç (199💎)=Kara Ejderha | Kanat/Maske (300💎)=Kıyamet',
+  'BEĞENİ & DESTEK 💬 (Yoruma 1=KORU / 2=YIK): 50 Beğeni = 1 Şövalye+5 Ok / 2 Goblin+Ateş Topu | 500 Beğeni = 3 Okçu+3 sn Kalkan / 3 Ork+3 Ateş Topu | Takip & Paylaş da seçtiğin tarafa gider!'
 ].join('\n');
 $('btnCopyGuide').onclick = async () => {
   try {
