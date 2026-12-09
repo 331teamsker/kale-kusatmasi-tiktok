@@ -37,6 +37,7 @@ app.use((req, res, next) => {
   }
   next();
 });
+app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules', 'three'), { maxAge: '7d' }));
 app.use(express.static(path.join(__dirname, 'public'), { dotfiles: 'allow', etag: false, lastModified: false }));
 app.get('/panel', (req, res) => res.sendFile('panel.html', { root: path.join(__dirname, 'public'), dotfiles: 'allow' }));
 app.get('/favicon.ico', (req, res) => res.status(204).end());
