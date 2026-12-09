@@ -33,18 +33,60 @@ const settings = {
   showSafeZone: /safe=1/.test(location.search),
 };
 
+const LIKE_STEP = 50;
+const LIKE_MEGA = 500;
+
 const TIERS = [
-  { min: 1,    key: 'rose',   name: 'Gül',            def: '2 Şövalye',   atk: '3 Goblin' },
-  { min: 5,    key: 'heart',  name: 'Parmak Kalp',    def: '3 Okçu',      atk: '3 Ork' },
-  { min: 30,   key: 'donut',  name: 'Donut',          def: 'Can+Kalkan',  atk: 'Dev Trol' },
-  { min: 99,   key: 'cap',    name: 'Şapka',          def: 'Yıldırım',    atk: 'Meteor' },
-  { min: 500,  key: 'gun',    name: 'Para Tabancası', def: 'Altın Ejder', atk: 'Kara Ejder' },
-  { min: 1000, key: 'galaxy', name: 'Galaksi',        def: 'KUTSAL',      atk: 'KIYAMET' },
+  { min: 1,   key: 't0', def: '2 Şövalye',             atk: '3 Goblin' },
+  { min: 5,   key: 't1', def: '3 Okçu',                atk: '3 Ork' },
+  { min: 20,  key: 't2', def: '8 sn Kule Kalkanı',     atk: '1 Dev Trol' },
+  { min: 99,  key: 't3', def: '14 Yıldırım Fırtınası', atk: '8 Kuleye Meteor' },
+  { min: 199, key: 't4', def: 'Altın Ejderha (32 sn)', atk: 'Kara Ejderha (40 sn)' },
+  { min: 300, key: 't5', def: 'KUTSAL KALKAN',         atk: 'KIYAMET' },
 ];
+
+// 12 Doğrudan Hediye Kuralı (chate 1/2 yazmadan her hediye kendi etkisini tetikler)
+const GIFT_RULES = [
+  // Önce çok kelimeli / spesifik isimler, ardından genel eşleşmeler
+  { team: 'atk', tier: 2, coins: 20,  ids: ['14115', '17456'], rx: /(bouquet|s\s*flowers?|flowers?|buket|çiçek|cicek|demet)/i },
+  { team: 'def', tier: 2, coins: 20,  ids: ['5658'],           rx: /(perfume|parf[üu]m|scent)/i },
+  { team: 'def', tier: 1, coins: 5,   ids: ['5487', '5338'],   rx: /(finger\s*heart|hand\s*heart|parmak\s*kalp|\bkalp\b)/i },
+  { team: 'atk', tier: 1, coins: 5,   ids: [],                 rx: /(nazar|evil\s*eye|blue\s*eye|amulet|boncu[kğ])/i },
+  { team: 'atk', tier: 3, coins: 99,  ids: [],                 rx: /(tik\s*tok\s*[şs]apka|\bcap\b|\bkep\b|baseball)/i },
+  { team: 'def', tier: 3, coins: 99,  ids: [],                 rx: /(hat|cowboy|kovboy|mustache|bıyık|biyik|explorer|şapka|sapka)/i },
+  { team: 'def', tier: 4, coins: 199, ids: [],                 rx: /(sunglass|glasses|goggles|shades|gözlük|gozluk)/i },
+  { team: 'atk', tier: 4, coins: 199, ids: [],                 rx: /(crown|taç|tac|king|kral)/i },
+  { team: 'def', tier: 5, coins: 300, ids: [],                 rx: /(diamond\s*ring|wedding|\bring\b|yüzük|yuzuk|tektaş|tektas|evlilik)/i },
+  { team: 'atk', tier: 5, coins: 300, ids: [],                 rx: /(feather|wing|kanat|tüy|tuy|melek|angel|mask|garland|wreath|laurel|çelenk|celenk)/i },
+  { team: 'def', tier: 0, coins: 1,   ids: ['5655'],           rx: /\b(rose|gül|gul)\b/i },
+  { team: 'atk', tier: 0, coins: 1,   ids: ['5269'],           rx: /\b(tiktok|tik\s*tok)\b/i },
+];
+
 function tierOf(diamonds) {
   let t = 0;
   for (let i = 0; i < TIERS.length; i++) if (diamonds >= TIERS[i].min) t = i;
   return t;
+}
+
+function resolveGiftAction(gift) {
+  const gid = String(gift?.id || '');
+  const name = String(gift?.name || '').trim();
+  const diamonds = Math.max(1, Number(gift?.diamonds || 1));
+  // 1) Kesin TikTok giftId eşleşmesi
+  if (gid) {
+    for (const r of GIFT_RULES) if (r.ids.includes(gid)) return { team: r.team, tier: r.tier, matched: true };
+  }
+  // 2) Aynı jeton değerindeki hediyeler arasında isim eşleşmesi (Rose vs Rose Bouquet, TikTok vs TikTok Cap çakışmasını önler)
+  if (name) {
+    for (const r of GIFT_RULES) if (r.coins === diamonds && r.rx.test(name)) return { team: r.team, tier: r.tier, matched: true };
+    // 3) Jeton değeri farklı olsa bile spesifik isim eşleşmesi (kampanya/bölgesel fiyat farkları için)
+    for (const r of GIFT_RULES) if (r.rx.test(name)) return { team: r.team, tier: r.tier, matched: true };
+  }
+  // 4) Listede olmayan diğer tüm TikTok hediyeleri (Donut, Galaksi, Aslan vb.) için jeton kademesi + varsayılan takım
+  const team = settings.defaultTeam === 'balance'
+    ? (G.power.def <= G.power.atk ? 'def' : 'atk')
+    : (settings.defaultTeam === 'atk' ? 'atk' : 'def');
+  return { team, tier: tierOf(diamonds), matched: false };
 }
 
 const TEAM = {
@@ -157,13 +199,14 @@ const G = {
   units: [], projectiles: [], particles: [], floaters: [], bolts: [], rings: [],
   spawnQueue: [], effectQueue: [], effectCd: 0, pending: [],
   toasts: [], splashes: [], hearts: [],
-  teams: new Map(),               // userId -> 'def' | 'atk'
+  supporters: { def: new Set(), atk: new Set() }, // tur içinde her takıma atan benzersiz kişiler
   users: new Map(),               // userId -> user
   roundScore: { def: new Map(), atk: new Map() },
   sessionScore: new Map(),
   power: { def: 0, atk: 0 },
   members: { def: 0, atk: 0 },
-  likeAcc: { def: 0, atk: 0 },
+  likeAcc: 0,
+  likeMega: 0,
   goalAcc: { def: 0, atk: 0 },
   combo: { count: 0, timer: 0, maxT: 8 },
   totalLikes: 0,
@@ -184,6 +227,8 @@ function startRound(keepLevel) {
   G.spawnQueue.length = 0; G.effectQueue.length = 0;
   G.castle.max = castleMax(); G.castle.hp = G.castle.max;
   G.castle.shieldT = 0; G.castle.holyT = 0;
+  G.supporters = { def: new Set(), atk: new Set() };
+  G.members = { def: 0, atk: 0 };
   G.roundScore = { def: new Map(), atk: new Map() };
   G.power = { def: 0, atk: 0 };
   G.timeLeft = settings.roundSeconds;
@@ -216,28 +261,11 @@ function endRound(winner) {
 // ------------------------------------------------------------
 //  Takım & puan
 // ------------------------------------------------------------
-function teamOf(user) {
-  let t = G.teams.get(user.id);
-  if (!t) {
-    if (settings.defaultTeam === 'balance') t = G.members.def <= G.members.atk ? 'def' : 'atk';
-    else t = settings.defaultTeam === 'atk' ? 'atk' : 'def';
-    setTeam(user, t, true);
-  }
-  return t;
-}
-function setTeam(user, t, silent) {
-  const prev = G.teams.get(user.id);
-  if (prev === t) return;
-  if (prev) G.members[prev]--;
-  G.teams.set(user.id, t); G.members[t]++;
-  G.users.set(user.id, user);
-  if (!silent) {
-    addToast(user, t, `${TEAM[t].name} takımına katıldı ${TEAM[t].icon}`, null, 2.6);
-    SFX.join();
-  }
-}
 function addScore(user, team, pts) {
   G.users.set(user.id, user);
+  G.supporters[team].add(user.id);
+  G.members.def = G.supporters.def.size;
+  G.members.atk = G.supporters.atk.size;
   const m = G.roundScore[team];
   m.set(user.id, (m.get(user.id) || 0) + pts);
   G.sessionScore.set(user.id, (G.sessionScore.get(user.id) || 0) + pts);
@@ -750,37 +778,16 @@ function addBanner(text, color) { banner = { text, color, life: 3, max: 3 }; }
 // ------------------------------------------------------------
 //  TikTok olaylarını işleme
 // ------------------------------------------------------------
-const DEF_WORDS = ['1', 'koru', 'k', 'defend', '🛡', '🛡️', 'koruyucu', 'savun'];
-const ATK_WORDS = ['2', 'yık', 'yik', 'y', 'attack', '💀', 'yıkıcı', 'yikici', 'saldır', 'saldir'];
-function parseTeamChat(raw) {
-  const c = String(raw || '').trim().toLocaleLowerCase('tr').replace(/^[!./]+/, '').replace(/[!.?]+$/, '').trim();
-  if (!c) return null;
-  if (DEF_WORDS.includes(c) || /^1+(\s|$)/.test(c) || /\b(koru|savun|koruyucu|defend)\b/.test(c)) return 'def';
-  if (ATK_WORDS.includes(c) || /^2+(\s|$)/.test(c) || /\b(yık|yik|yıkıcı|yikici|saldır|saldir|attack)\b/.test(c)) return 'atk';
-  return null;
-}
 function handleEvent(evt) {
   if (!evt || !evt.type) return;
   G.stats.events++;
   const user = evt.user || { id: 'anon', nickname: 'İzleyici' };
   switch (evt.type) {
-    case 'chat': {
-      const picked = parseTeamChat(evt.comment);
-      if (picked) {
-        const prev = G.teams.get(user.id);
-        if (prev === picked) {
-          addToast(user, picked, `zaten ${TEAM[picked].name} takımında ${TEAM[picked].icon}`, null, 2.0);
-        } else {
-          setTeam(user, picked);
-        }
-      }
-      break;
-    }
+    case 'chat': break;
     case 'gift': {
       const g = evt.gift || { diamonds: 1, name: 'Hediye' };
       const count = Math.max(1, Math.min(500, evt.count || 1));
-      const team = teamOf(user);
-      const tier = tierOf(g.diamonds);
+      const { team, tier } = resolveGiftAction(g);
       // Hediye Kombo Barı (8 sn içinde arka arkaya hediye atıldıkça güç artar!)
       G.combo.count += count;
       G.combo.timer = G.combo.maxT;
@@ -791,7 +798,7 @@ function handleEvent(evt) {
       addScore(user, team, g.diamonds * count);
       applyGift(team, tier, effCount, user, g);
       // Sesli okuma (TTS) - orta/büyük hediyelerde
-      if (settings.tts && g.diamonds >= 30 && typeof speechSynthesis !== 'undefined') {
+      if (settings.tts && g.diamonds >= 20 && typeof speechSynthesis !== 'undefined') {
         try {
           if (!speechSynthesis.speaking) {
             const ut = new SpeechSynthesisUtterance(`${user.nickname}, ${g.name} gönderdi!`);
@@ -820,38 +827,48 @@ function handleEvent(evt) {
       break;
     }
     case 'like': {
-      const team = G.teams.get(user.id) || 'def';
-      const n = Math.max(1, Math.min(evt.count || 1, 200));
-      G.likeAcc[team] += n;
+      const n = Math.max(1, Math.min(evt.count || 1, 500));
+      G.likeAcc += n;
+      G.likeMega += n;
       G.totalLikes = Math.max(G.totalLikes + n, Number(evt.total || 0));
-      for (let i = 0; i < Math.min(n, 6); i++) G.hearts.push({ x: rand(910, 1030), y: 1445, vx: rand(-35, 25), vy: rand(-260, -160), life: rand(1.4, 2.2), max: 2, size: rand(26, 40), hue: team === 'def' ? rand(330, 360) : rand(0, 20), wob: rand(0, 6) });
+      for (let i = 0; i < Math.min(n, 8); i++) {
+        G.hearts.push({ x: rand(910, 1030), y: 1445, vx: rand(-35, 25), vy: rand(-260, -160), life: rand(1.4, 2.2), max: 2, size: rand(26, 40), hue: rand(325, 360), wob: rand(0, 6) });
+      }
       if (G.hearts.length > 60) G.hearts.splice(0, G.hearts.length - 60);
-      while (G.likeAcc[team] >= 30) {
-        G.likeAcc[team] -= 30;
+      while (G.likeAcc >= LIKE_STEP) {
+        G.likeAcc -= LIKE_STEP;
         if (G.phase !== 'battle') continue;
-        if (team === 'def') {
-          // beğeni gücü: kulelerden ok yağmuru
-          const enemies = G.units.filter((u) => u.team === 'atk' && !u.dead);
-          for (let i = 0; i < Math.min(4, enemies.length); i++) fireArrow({ x: 540, y: 1030 }, enemies[randi(0, enemies.length - 1)], 40, user, '#ff9ecf');
-          healCastle(G.castle.max * 0.004, false);
-          addToast(user, 'def', '30 Beğeni! ➜ Ok Yağmuru ❤️', null, 2.4);
-        } else {
-          G.projectiles.push({ kind: 'fireball', sx: rand(100, 980), sy: HORIZON, tx: rand(330, 750), ty: rand(1150, 1300), t: 0, dur: 0.9, dmg: G.castle.max * 0.005, size: 14 });
-          addToast(user, 'atk', '30 Beğeni! ➜ Ateş Topu ❤️', null, 2.4);
+        const enemies = G.units.filter((u) => u.team === 'atk' && !u.dead);
+        for (let i = 0; i < Math.min(5, enemies.length); i++) {
+          fireArrow({ x: 540, y: 1030 }, enemies[randi(0, enemies.length - 1)], 45, user, '#ff9ecf');
         }
+        queueSpawn('knight', user, 1);
+        healCastle(G.castle.max * 0.005, false);
+        addToast(user, 'def', '50 Beğeni! ➜ 1 Şövalye + Ok Yağmuru ❤️', null, 2.6);
+      }
+      while (G.likeMega >= LIKE_MEGA) {
+        G.likeMega -= LIKE_MEGA;
+        if (G.phase !== 'battle') continue;
+        queueSpawn('archer', user, 3);
+        G.castle.shieldT = Math.min(60, Math.max(G.castle.shieldT, 0) + 3);
+        healCastle(G.castle.max * 0.03, true);
+        SFX.shield();
+        addSplash('❤️ 500 BEĞENİ PATLAMASI! ❤️', user, '#ff6ba9', '3 Okçu + 3 sn Kalkan!');
       }
       break;
     }
     case 'follow': {
-      const team = G.teams.get(user.id) || 'def';
-      addToast(user, team, 'takip etti! ➜ ' + (team === 'def' ? 'Şövalye' : 'Goblin'), null, 3);
-      applyGift(team, 0, 1, user, null);
+      queueSpawn('knight', user, 1);
+      if (G.phase === 'battle') {
+        const enemies = G.units.filter((u) => u.team === 'atk' && !u.dead);
+        for (let i = 0; i < Math.min(3, enemies.length); i++) fireArrow({ x: 540, y: 1030 }, enemies[randi(0, enemies.length - 1)], 40, user, '#7cc8ff');
+      }
+      addToast(user, 'def', 'takip etti! ➜ 1 Şövalye + Ok 🛡️', null, 3);
       break;
     }
     case 'share': {
-      const team = G.teams.get(user.id) || 'def';
-      addToast(user, team, 'yayını paylaştı! ➜ ' + (team === 'def' ? '2 Okçu' : '2 Ork'), null, 3);
-      if (team === 'def') queueSpawn('archer', user, 2); else queueSpawn('orc', user, 2);
+      queueSpawn('archer', user, 2);
+      addToast(user, 'def', 'yayını paylaştı! ➜ 2 Okçu 🛡️', null, 3);
       break;
     }
     case 'join': break;
@@ -1637,7 +1654,7 @@ function drawHUD(c) {
 
   // ---- Bilgi satırı (Güvenli mobil alan y=174..226)
   const rowY = 174;
-  const curLike = Math.max(G.likeAcc.def, G.likeAcc.atk);
+  const curLike = G.likeAcc;
   const curGoal = Math.max(G.goalAcc.def, G.goalAcc.atk);
   glassPanel(c, 20, rowY, 258, 52, 26);
   glassPanel(c, 288, rowY, 224, 52, 26, G.timeLeft < 30 && G.phase === 'battle' ? '#ff5a5a' : null);
@@ -1649,7 +1666,7 @@ function drawHUD(c) {
   const mm = String(Math.floor(tl / 60)).padStart(2, '0'), ss = String(tl % 60).padStart(2, '0');
   c.fillStyle = G.timeLeft < 30 && G.phase === 'battle' ? (Math.sin(G.time * 8) > 0 ? '#ff6b6b' : '#fff') : '#ffffff';
   c.font = `900 32px ${FONT}`; c.fillText(`⏳ ${mm}:${ss}`, 400, rowY + 27);
-  c.fillStyle = '#ffb3d1'; c.font = `900 23px ${FONT}`; c.fillText(`❤️ ${fmt(G.totalLikes)} (${curLike}/30)`, 661, rowY + 27);
+  c.fillStyle = '#ffb3d1'; c.font = `900 23px ${FONT}`; c.fillText(`❤️ ${fmt(G.totalLikes)} (${curLike}/${LIKE_STEP})`, 661, rowY + 27);
   c.font = `900 26px ${FONT}`;
   c.fillStyle = TEAM.def.color; c.fillText(`🛡️${G.wins.def}`, 890, rowY + 27);
   c.fillStyle = '#fff'; c.fillText('-', 935, rowY + 27);
@@ -1749,18 +1766,22 @@ function drawHUD(c) {
 
 function drawBottomPanel(c) {
   c.save();
-  // Yorum CTA barı (y=1468..1532, TikTok alt sohbet kutusunun hemen üstünde)
-  const ctaY = 1468;
-  glassPanel(c, 20, ctaY, 1040, 64, 18, 'rgba(233,196,90,0.8)');
+  // Canlı Beğeni Gücü barı (y=1468..1532, TikTok alt sohbet kutusunun hemen üstünde)
+  const ctaY = 1468, cx = 20, cw = 1040, ch = 64;
+  glassPanel(c, cx, ctaY, cw, ch, 18, 'rgba(255,110,160,0.85)');
+  const likePct = clamp(G.likeAcc / LIKE_STEP, 0, 1);
+  if (likePct > 0.01) {
+    c.save(); rr(c, cx + 4, ctaY + 4, cw - 8, ch - 8, 14); c.clip();
+    const lg = c.createLinearGradient(cx, 0, cx + cw, 0);
+    lg.addColorStop(0, 'rgba(255,65,130,0.52)'); lg.addColorStop(1, 'rgba(255,180,90,0.52)');
+    c.fillStyle = lg; c.fillRect(cx + 4, ctaY + 4, (cw - 8) * likePct, ch - 8);
+    c.restore();
+  }
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = `900 35px ${FONT}`;
-  const blink = 0.8 + 0.2 * Math.sin(G.time * 4);
-  c.globalAlpha = blink;
-  c.fillStyle = '#fff'; c.fillText('💬 YORUMA YAZ:', 210, ctaY + 33);
-  c.fillStyle = TEAM.def.color; c.fillText('1 = KORU 🛡️', 535, ctaY + 33);
-  c.fillStyle = '#ffffff66'; c.fillText('|', 705, ctaY + 33);
-  c.fillStyle = TEAM.atk.color; c.fillText('2 = YIK 💀', 880, ctaY + 33);
-  c.globalAlpha = 1;
+  c.font = `900 26px ${FONT}`; c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,0.75)';
+  const likeText = `❤️ BEĞENİ GÜCÜ: ${G.likeAcc}/${LIKE_STEP} (Şövalye+Ok)  •  ${G.likeMega}/${LIKE_MEGA} (3 Okçu+Kalkan)`;
+  c.strokeText(likeText, 540, ctaY + 33);
+  c.fillStyle = '#ffe6f0'; c.fillText(likeText, 540, ctaY + 33);
 
   // Liderlik tabloları (y=1544..1716)
   const ly = 1544;
@@ -1769,7 +1790,7 @@ function drawBottomPanel(c) {
 
   // Alt sessiz not (y=1742)
   c.font = `700 21px ${FONT}`; c.fillStyle = 'rgba(212,206,240,0.62)';
-  c.fillText('🎯 Ekrana tıkla = Ok at  •  Takımsız hediyeler = KORU', 540, 1742);
+  c.fillText('🎁 Her hediyenin kendi görevi var  •  ❤️ Beğen & Takip Et = Kaleyi Koru!', 540, 1742);
   c.restore();
 }
 
@@ -2108,7 +2129,7 @@ function setupSocket() {
     else if (cmd.action === 'pause') G.paused = !G.paused;
     else if (cmd.action === 'next') { if (G.phase === 'battle') endRound(G.castle.hp / G.castle.max > 0.5 ? 'def' : 'atk'); else { G.round++; startRound(); } }
     else if (cmd.action === 'heal') healCastle(G.castle.max);
-    else if (cmd.action === 'clearTeams') { G.teams.clear(); G.members = { def: 0, atk: 0 }; }
+    else if (cmd.action === 'clearTeams') { G.supporters.def.clear(); G.supporters.atk.clear(); G.members = { def: 0, atk: 0 }; }
   });
   setInterval(() => {
     if (!socketOk) return;
@@ -2173,10 +2194,22 @@ window.addEventListener('keydown', (e) => {
   // Yerel test kısayolları (yalnızca ?debug=1 iken)
   if (!/debug=1/.test(location.search)) return;
   const me = { id: 'local', nickname: 'Test', avatar: '' };
-  const map = { '1': 1, '2': 5, '3': 30, '4': 100, '5': 500, '6': 1000 };
-  if (map[e.key]) handleEvent({ type: 'gift', user: me, gift: { name: 'Test', diamonds: map[e.key] }, count: 1 });
-  if (e.key === 'q') handleEvent({ type: 'chat', user: me, comment: '1' });
-  if (e.key === 'w') handleEvent({ type: 'chat', user: me, comment: '2' });
+  const map = {
+    '1': { id: '5655', name: 'Rose', diamonds: 1 },
+    '2': { id: '5487', name: 'Finger Heart', diamonds: 5 },
+    '3': { id: '5658', name: 'Perfume', diamonds: 20 },
+    '4': { id: 'hat', name: 'Hat and Mustache', diamonds: 99 },
+    '5': { id: 'glass', name: 'Sunglasses', diamonds: 199 },
+    '6': { id: 'ring', name: 'Diamond Ring', diamonds: 300 },
+    'q': { id: '5269', name: 'TikTok', diamonds: 1 },
+    'w': { id: 'nazar', name: 'Nazar', diamonds: 5 },
+    'e': { id: '17456', name: 'Rose Bouquet', diamonds: 20 },
+    'r': { id: 'cap', name: 'TikTok Cap', diamonds: 99 },
+    't': { id: 'crown', name: 'The Crown', diamonds: 199 },
+    'y': { id: 'wing', name: 'Feather Mask', diamonds: 300 },
+  };
+  if (map[e.key]) handleEvent({ type: 'gift', user: me, gift: map[e.key], count: 1 });
+  if (e.key === 'l') handleEvent({ type: 'like', user: me, count: 50 });
 });
 setTimeout(() => { SFX.unlock(); if (SFX.isLocked()) hint.style.display = 'block'; }, 1200);
 

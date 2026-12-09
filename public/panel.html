@@ -58,6 +58,11 @@
   .bonus-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:8px; margin-top:12px; }
   .bonus-item { background:#0d0d20; border:1px solid #ffffff12; border-radius:10px; padding:9px 11px; font-size:13px; line-height:1.45; }
   .bonus-item b { color:var(--gold); }
+  .sim-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .sim-head { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:6px; font-size:12px; font-weight:800; letter-spacing:.4px; }
+  .sim-head span { background:#0d0d20; border-radius:8px; padding:6px 10px; text-align:center; }
+  .sim-btn { padding:9px 10px; font-size:13px; line-height:1.25; text-align:left; }
+  .sim-btn small { display:block; font-weight:600; opacity:.88; font-size:11px; margin-top:2px; }
 </style>
 </head>
 <body>
@@ -74,29 +79,29 @@
       <h2>🎁 Hediye & Etkileşim Rehberi (Yayına Ekleme Tablosu)</h2>
       <button class="gold" id="btnCopyGuide" style="margin-left:auto;padding:7px 13px;font-size:13px">📋 Yayına Kopyala</button>
     </div>
-    <p class="muted" style="margin:0 0 12px">Oyun ekranında hediye görselleri kapalıdır. Aşağıdaki jeton aralıklarına göre TikTok LIVE Studio / OBS'te kendi hediye panelini ekleyebilirsin:</p>
+    <p class="muted" style="margin:0 0 12px">Artık chate 1/2 yazmaya gerek yok! Her hediye doğrudan kendi tarafını tetikler — <b>aynı tablodaki hediyeleri TikTok LIVE Studio'da üst üste ekleyebilirsin:</b></p>
     <div class="guide-wrap">
       <table class="guide-table" id="giftGuideTable">
         <thead>
-          <tr><th>Jeton Aralığı</th><th>Örnek TikTok Hediyesi</th><th>🛡️ KORU (1) Etkisi</th><th>💀 YIK (2) Etkisi</th></tr>
+          <tr><th>Jeton</th><th>🛡️ KORU Hediyesi &amp; Etkisi</th><th>💀 YIK Hediyesi &amp; Etkisi</th></tr>
         </thead>
         <tbody>
-          <tr><td class="coin">1 – 4 💎</td><td>🌹 Gül (1 💎)</td><td><span class="pill-def">2 Şövalye</span></td><td><span class="pill-atk">3 Goblin</span></td></tr>
-          <tr><td class="coin">5 – 29 💎</td><td>🫰 Parmak Kalp (5 💎)</td><td><span class="pill-def">3 Okçu</span></td><td><span class="pill-atk">3 Ork</span></td></tr>
-          <tr><td class="coin">30 – 98 💎</td><td>🍩 Donut (30 💎)</td><td><span class="pill-def">+%8 Kale Canı + 8 sn Kalkan</span></td><td><span class="pill-atk">1 Dev Trol</span></td></tr>
-          <tr><td class="coin">99 – 499 💎</td><td>🎩 Şapka (99 💎)</td><td><span class="pill-def">Yıldırım Fırtınası (14 yıldırım)</span></td><td><span class="pill-atk">Meteor Yağmuru (8 meteor, -%15 kale)</span></td></tr>
-          <tr><td class="coin">500 – 999 💎</td><td>🔫 Para Tabancası (500 💎)</td><td><span class="pill-def">Altın Ejderha (32 sn ateş)</span></td><td><span class="pill-atk">Kara Ejderha (40 sn bomba)</span></td></tr>
-          <tr><td class="coin">1.000+ 💎</td><td>🌌 Galaksi (1.000 💎)</td><td><span class="pill-def">KUTSAL KALKAN (Tam can + 20 sn ölümsüzlük + 4 Golem + Yıldırım)</span></td><td><span class="pill-atk">KIYAMET (İblis Lordu Boss + 12 Meteor + kalkan kırar)</span></td></tr>
+          <tr><td class="coin">1 💎</td><td><span class="pill-def">🌹 Gül (Rose) ➜ 2 Şövalye</span></td><td><span class="pill-atk">🎵 TikTok ➜ 3 Goblin</span></td></tr>
+          <tr><td class="coin">5 💎</td><td><span class="pill-def">🫰 Parmak Kalp (Finger Heart) ➜ 3 Okçu</span></td><td><span class="pill-atk">🧿 Nazar Boncuğu (Nazar) ➜ 3 Ork</span></td></tr>
+          <tr><td class="coin">20 💎</td><td><span class="pill-def">🎀 Parfüm (Perfume) ➜ 8 sn Kule Kalkan + %8 Can</span></td><td><span class="pill-atk">💐 Buket (Bouquet) ➜ 1 Dev Trol</span></td></tr>
+          <tr><td class="coin">99 💎</td><td><span class="pill-def">🤠 Kovboy Şapkası (Hat) ➜ 14 Yıldırım Fırtınası</span></td><td><span class="pill-atk">🧢 TikTok Şapka (Cap) ➜ 8 Kuleye Meteor</span></td></tr>
+          <tr><td class="coin">199 💎</td><td><span class="pill-def">🕶️ Gözlük (Sunglasses) ➜ Altın Ejderha (32 sn)</span></td><td><span class="pill-atk">👑 Taç (The Crown) ➜ Kara Ejderha (40 sn)</span></td></tr>
+          <tr><td class="coin">300 💎</td><td><span class="pill-def">💍 Elmas Yüzük (Diamond Ring) ➜ KUTSAL KALKAN</span></td><td><span class="pill-atk">🪽 Kanat / Tüy Maske (Feather Mask) ➜ KIYAMET</span></td></tr>
         </tbody>
       </table>
     </div>
     <div class="bonus-grid">
-      <div class="bonus-item"><b>💬 Yorum:</b> <code>1</code> = KORU &nbsp;•&nbsp; <code>2</code> = YIK</div>
-      <div class="bonus-item"><b>❤️ Her 30 Beğeni:</b> KORU ➜ Ok Yağmuru + can &nbsp;|&nbsp; YIK ➜ Ateş Topu</div>
-      <div class="bonus-item"><b>➕ Takip:</b> KORU ➜ 2 Şövalye &nbsp;|&nbsp; YIK ➜ 3 Goblin</div>
-      <div class="bonus-item"><b>🔗 Paylaş:</b> KORU ➜ 2 Okçu &nbsp;|&nbsp; YIK ➜ 2 Ork</div>
+      <div class="bonus-item"><b>🎁 Doğrudan Hediye:</b> Chate <code>1</code>/<code>2</code> yazmaya gerek yok — her hediye kendi etkisini anında uygular!</div>
+      <div class="bonus-item"><b>❤️ Her 50 Beğeni:</b> 1 Şövalye + 5 Ok Yağmuru + %0.5 Can (Kaleyi korur)</div>
+      <div class="bonus-item"><b>💖 Her 500 Beğeni:</b> BEĞENİ PATLAMASI! 3 Okçu + 3 sn Kalkan + %3 Can</div>
+      <div class="bonus-item"><b>➕ Takip &amp; 🔗 Paylaş:</b> Takip ➜ 1 Şövalye + Ok &nbsp;|&nbsp; Paylaş ➜ 2 Okçu</div>
       <div class="bonus-item"><b>⚡ Süper Dalga (25 Hediye):</b> KORU ➜ Altın Golem +%5 can &nbsp;|&nbsp; YIK ➜ Dev Trol</div>
-      <div class="bonus-item"><b>🔥 Kombo & Son 30 sn:</b> 8+ hediye = 2x, 20+ = 3x (1–29 💎); son 30 sn tüm hediyeler 2x &nbsp;•&nbsp; <b>🎯 Tıkla:</b> Kaleden ok at!</div>
+      <div class="bonus-item"><b>🔥 Kombo &amp; Son 30 sn:</b> 8+ hediye = 2x, 20+ = 3x (1–5 💎); son 30 sn tüm hediyeler 2x &nbsp;•&nbsp; <b>🎯 Tıkla:</b> Kaleden ok at!</div>
     </div>
   </section>
 
@@ -121,14 +126,15 @@
   </section>
 
   <section class="card">
-    <h2>🧪 Test / Simülatör</h2>
-    <div class="team-toggle">
-      <button class="blue on" id="tDef">🛡️ KORU adına</button>
-      <button class="red" id="tAtk">💀 YIK adına</button>
+    <h2>🧪 Test / Simülatör (12 Doğrudan Hediye)</h2>
+    <div class="sim-head">
+      <span style="color:var(--blue);border:1px solid #3fa9ff44">🛡️ KORU HEDİYELERİ</span>
+      <span style="color:var(--red);border:1px solid #ff4a5a44">💀 YIK HEDİYELERİ</span>
     </div>
-    <div class="tiers" id="tiers"></div>
+    <div class="sim-grid" id="tiers"></div>
     <div class="row" style="margin-top:10px">
-      <button id="sLike">❤️ 30 Beğeni</button>
+      <button id="sLike50">❤️ 50 Beğeni</button>
+      <button id="sLike500">💖 500 Beğeni</button>
       <button id="sFollow">➕ Takip</button>
       <button id="sShare">🔗 Paylaş</button>
     </div>
@@ -136,7 +142,7 @@
       <button id="sStreak">🌹 Gül serisi x15</button>
       <button id="sChaos">🌪️ Kaos testi (60 olay)</button>
     </div>
-    <p class="muted">Simülatör, gerçek TikTok hediyeleriyle <b>aynı yoldan</b> geçer (seri hediye mantığı dahil).</p>
+    <p class="muted">Her buton chate 1/2 yazmadan gerçek TikTok hediyesi gibi doğrudan oyuna düşer (seri mantığı dahil).</p>
   </section>
 
   <section class="card">
@@ -156,7 +162,6 @@
     </div>
     <div class="row" style="margin-top:10px">
       <button class="red" id="cReset">🔄 Oyunu Sıfırla</button>
-      <button id="cTeams">👥 Takımları Sıfırla</button>
     </div>
   </section>
 
@@ -168,15 +173,15 @@
     </div>
     <label>Kalede görünen yayıncı adı</label>
     <input id="setName" placeholder="Boşsa TikTok kullanıcı adı">
-    <label>Takım seçmeden hediye atanlar</label>
+    <label>Listede olmayan diğer hediyeler (ör. Donut, Galaksi)</label>
     <select id="setTeam">
-      <option value="def">KORU takımına geçsin (önerilen)</option>
-      <option value="atk">YIK takımına geçsin</option>
-      <option value="balance">Az kişili takıma dağıtılsın</option>
+      <option value="def">KORU tarafında çalışsın (önerilen)</option>
+      <option value="atk">YIK tarafında çalışsın</option>
+      <option value="balance">Zayıf tarafa göre dengelensin</option>
     </select>
     <label class="chk"><input type="checkbox" id="setSound" checked> Ses efektleri</label>
     <label class="chk"><input type="checkbox" id="setPassive" checked> Pasif düşman dalgaları (kale hep baskı altında)</label>
-    <label class="chk"><input type="checkbox" id="setTts" checked> Sesli hediye okuma (TTS, 30+ 💎)</label>
+    <label class="chk"><input type="checkbox" id="setTts" checked> Sesli hediye okuma (TTS, 20+ 💎)</label>
     <label class="chk"><input type="checkbox" id="setSafeZone"> TikTok güvenli alan kılavuzu (hizalama için)</label>
     <button class="gold" id="btnSave" style="margin-top:14px;width:100%">💾 Ayarları Uygula</button>
   </section>
@@ -186,11 +191,11 @@
     <ol class="muted">
       <li><b>TikTok LIVE Studio (Zoom Gerektirmez!):</b> Kaynak ekle → <b>Bağlantı (Link)</b> → <code class="gameUrl">http://localhost:8080/</code> → <b>Genişlik <code>1080</code>, Yükseklik <code>1920</code></b> yap (varsayılan 1920×1080 bırakma!) → Ekrana Sığdır. Oyun tam dikey mobil boyutta cuk oturur.</li>
       <li><b>OBS / Mobil Test:</b> Kaynak ekle → <b>Tarayıcı</b> → URL <code class="gameUrl">http://localhost:8080/</code>, genişlik <code>1080</code>, yükseklik <code>1920</code>. Kendin kontrol etmek için sağ üstten <b>📱 9:16 Mobil Pencere Aç</b> butonunu kullanabilirsin.</li>
-      <li><b>Sade Oyun Ekranı:</b> Oyun ekranında hediye görselleri yer almaz; hediye bilgilendirme görsellerini yukarıdaki <i>Hediye &amp; Etkileşim Rehberi</i> tablosuna göre TikTok LIVE Studio'da istediğin köşeye kendin ekleyebilirsin.</li>
+      <li><b>Sade Oyun Ekranı:</b> Oyun ekranında hediye görselleri yer almaz; yukarıdaki 12 hediyeyi TikTok LIVE Studio'da istediğin köşeye kendin ekleyebilirsin.</li>
       <li><b>Hizalama Kontrolü:</b> Yukarıdaki <i>TikTok güvenli alan kılavuzu</i>nu açıp oyun ekranında üst/alt kırmızı alanlara hiçbir bilginin taşmadığını kontrol edebilirsin.</li>
       <li>Yukarıdan kullanıcı adınla <b>Bağlan</b>. Durum yeşil olunca hediyeler oyuna düşer.</li>
     </ol>
-    <p class="muted">İzleyicilere söyle: <b>yoruma 1 yaz = KORU</b>, <b>2 yaz = YIK</b>. Hediye ne kadar büyükse etki o kadar büyük!</p>
+    <p class="muted">İzleyicilere söyle: <b>Her hediyenin kendi görevi var!</b> Koruma hediyeleri at, beğen (50 &amp; 500 beğeni) ve takip et = Kaleyi Koru; saldırı hediyeleri at = Kaleyi Yık!</p>
   </section>
 
   <section class="card">
@@ -202,60 +207,60 @@
 <script>
 const socket = io();
 const $ = (id) => document.getElementById(id);
-let simTeam = 'def';
-const TIERS = [
-  { d: 1, n: 'Gül', i: '🌹', def: '2 Şövalye', atk: '3 Goblin' },
-  { d: 5, n: 'Parmak Kalp', i: '🫰', def: '3 Okçu', atk: '3 Ork' },
-  { d: 30, n: 'Donut', i: '🍩', def: 'Can+Kalkan', atk: 'Dev Trol' },
-  { d: 99, n: 'Şapka', i: '🎩', def: 'Yıldırım', atk: 'Meteor' },
-  { d: 500, n: 'Para Tabancası', i: '🔫', def: 'Altın Ejder', atk: 'Kara Ejder' },
-  { d: 1000, n: 'Galaksi', i: '🌌', def: 'Kutsal Kalkan', atk: 'Kıyamet' },
+const SIM_GIFTS = [
+  { team: 'def', d: 1,   id: '5655',  n: 'Rose',             lbl: '🌹 Gül (1)',         fx: '2 Şövalye' },
+  { team: 'atk', d: 1,   id: '5269',  n: 'TikTok',           lbl: '🎵 TikTok (1)',      fx: '3 Goblin' },
+  { team: 'def', d: 5,   id: '5487',  n: 'Finger Heart',     lbl: '🫰 Parmak Kalp (5)', fx: '3 Okçu' },
+  { team: 'atk', d: 5,   id: 'nazar', n: 'Nazar',            lbl: '🧿 Nazar (5)',       fx: '3 Ork' },
+  { team: 'def', d: 20,  id: '5658',  n: 'Perfume',          lbl: '🎀 Parfüm (20)',     fx: '8 sn Kalkan' },
+  { team: 'atk', d: 20,  id: '17456', n: 'Rose Bouquet',     lbl: '💐 Buket (20)',      fx: '1 Dev Trol' },
+  { team: 'def', d: 99,  id: 'hat',   n: 'Hat and Mustache', lbl: '🤠 Kovboy Şapka (99)', fx: '14 Yıldırım' },
+  { team: 'atk', d: 99,  id: 'cap',   n: 'TikTok Cap',       lbl: '🧢 TikTok Şapka (99)', fx: '8 Meteor' },
+  { team: 'def', d: 199, id: 'glass', n: 'Sunglasses',       lbl: '🕶️ Gözlük (199)',    fx: 'Altın Ejderha' },
+  { team: 'atk', d: 199, id: 'crown', n: 'The Crown',        lbl: '👑 Taç (199)',       fx: 'Kara Ejderha' },
+  { team: 'def', d: 300, id: 'ring',  n: 'Diamond Ring',     lbl: '💍 Yüzük (300)',     fx: 'KUTSAL KALKAN' },
+  { team: 'atk', d: 300, id: 'wing',  n: 'Feather Mask',     lbl: '🪽 Kanat/Maske (300)', fx: 'KIYAMET' },
 ];
-function renderTiers() {
-  $('tiers').innerHTML = '';
-  TIERS.forEach((t) => {
-    const b = document.createElement('button');
-    b.className = simTeam === 'def' ? 'blue' : 'red';
-    b.innerHTML = `${t.i} ${t.n} (${t.d})<small>${simTeam === 'def' ? t.def : t.atk}</small>`;
-    b.onclick = () => simGift(t);
-    $('tiers').appendChild(b);
-  });
-}
 const simNames = { def: ['Ayşe', 'Mehmet', 'Zeynep', 'Can', 'Elif'], atk: ['Burak', 'Deniz', 'Kaan', 'Selin', 'Emre'] };
-function simUser() { const a = simNames[simTeam]; return a[Math.floor(Math.random() * a.length)] + '_' + simTeam; }
-function simGift(t, count = 1, nick) {
-  const nickname = nick || simUser();
-  socket.emit('simulate', { type: 'chat', nickname, comment: simTeam === 'def' ? '1' : '2' });
-  setTimeout(() => socket.emit('simulate', { type: 'gift', nickname, diamonds: t.d, name: t.n, count }), 60);
+function simUser(team = 'def') { const a = simNames[team]; return a[Math.floor(Math.random() * a.length)] + '_' + team; }
+function simGift(g, count = 1, nick) {
+  const nickname = nick || simUser(g.team);
+  socket.emit('simulate', { type: 'gift', nickname, giftId: g.id, diamonds: g.d, name: g.n, count });
 }
-$('tDef').onclick = () => { simTeam = 'def'; $('tDef').classList.add('on'); $('tAtk').classList.remove('on'); renderTiers(); };
-$('tAtk').onclick = () => { simTeam = 'atk'; $('tAtk').classList.add('on'); $('tDef').classList.remove('on'); renderTiers(); };
-$('sLike').onclick = () => { const n = simUser(); socket.emit('simulate', { type: 'chat', nickname: n, comment: simTeam === 'def' ? '1' : '2' }); socket.emit('simulate', { type: 'like', nickname: n, count: 30 }); };
-$('sFollow').onclick = () => socket.emit('simulate', { type: 'follow' });
-$('sShare').onclick = () => socket.emit('simulate', { type: 'share' });
-$('sStreak').onclick = () => simGift(TIERS[0], 15);
+(function renderSim() {
+  const box = $('tiers');
+  box.innerHTML = '';
+  SIM_GIFTS.forEach((g) => {
+    const b = document.createElement('button');
+    b.className = `sim-btn ${g.team === 'def' ? 'blue' : 'red'}`;
+    b.innerHTML = `${g.lbl}<small>${g.fx}</small>`;
+    b.onclick = () => simGift(g);
+    box.appendChild(b);
+  });
+})();
+$('sLike50').onclick = () => socket.emit('simulate', { type: 'like', nickname: simUser('def'), count: 50 });
+$('sLike500').onclick = () => socket.emit('simulate', { type: 'like', nickname: simUser('def'), count: 500 });
+$('sFollow').onclick = () => socket.emit('simulate', { type: 'follow', nickname: simUser('def') });
+$('sShare').onclick = () => socket.emit('simulate', { type: 'share', nickname: simUser('def') });
+$('sStreak').onclick = () => simGift(SIM_GIFTS[0], 15);
 $('sChaos').onclick = () => {
   for (let i = 0; i < 60; i++) setTimeout(() => {
-    simTeam = Math.random() < 0.5 ? 'def' : 'atk';
-    const r = Math.random(); const t = r < 0.55 ? TIERS[0] : r < 0.8 ? TIERS[1] : r < 0.93 ? TIERS[2] : r < 0.98 ? TIERS[3] : TIERS[4];
-    if (Math.random() < 0.2) socket.emit('simulate', { type: 'like', nickname: simUser(), count: 20 });
-    else simGift(t, 1 + Math.floor(Math.random() * 3));
+    if (Math.random() < 0.25) {
+      socket.emit('simulate', { type: 'like', nickname: simUser('def'), count: 50 });
+    } else {
+      const r = Math.random();
+      const idx = r < 0.5 ? Math.floor(Math.random() * 2) : r < 0.78 ? 2 + Math.floor(Math.random() * 2) : r < 0.9 ? 4 + Math.floor(Math.random() * 2) : r < 0.96 ? 6 + Math.floor(Math.random() * 2) : 8 + Math.floor(Math.random() * 4);
+      simGift(SIM_GIFTS[idx], idx < 4 ? 1 + Math.floor(Math.random() * 3) : 1);
+    }
   }, i * 120);
-  setTimeout(() => $('tDef').click(), 60 * 120 + 100);
 };
-renderTiers();
 document.querySelectorAll('.gameUrl').forEach((el) => { el.textContent = location.origin + '/'; });
 $('btnOpenMobile').onclick = () => window.open('/', 'kale_mobile', 'width=540,height=960,resizable=yes');
 const GUIDE_TEXT = [
-  'KALE KUŞATMASI — HEDİYE & KOMUT REHBERİ',
-  'Yoruma yaz: 1 = KORU 🛡️ | 2 = YIK 💀',
-  '• 1–4 💎 (Gül): KORU = 2 Şövalye | YIK = 3 Goblin',
-  '• 5–29 💎 (Parmak Kalp): KORU = 3 Okçu | YIK = 3 Ork',
-  '• 30–98 💎 (Donut): KORU = +%8 Can + 8 sn Kalkan | YIK = 1 Dev Trol',
-  '• 99–499 💎 (Şapka): KORU = Yıldırım (14) | YIK = Meteor (8, -%15)',
-  '• 500–999 💎 (Para Tabancası): KORU = Altın Ejderha | YIK = Kara Ejderha',
-  '• 1.000+ 💎 (Galaksi): KORU = Kutsal Kalkan | YIK = Kıyamet (Boss + 12 Meteor)',
-  'Bonus: 30 Beğeni = Ok Yağmuru / Ateş Topu • Takip = 2 Şövalye / 3 Goblin • Paylaş = 2 Okçu / 2 Ork • 25 Hediye = Süper Dalga',
+  'KALE KUŞATMASI — 12 HEDİYE & BEĞENİ REHBERİ',
+  'KORU 🛡️: Gül (1💎)=2 Şövalye | Parmak Kalp (5💎)=3 Okçu | Parfüm (20💎)=8 sn Kalkan+%8 Can | Kovboy Şapka (99💎)=14 Yıldırım | Gözlük (199💎)=Altın Ejderha | Yüzük (300💎)=Kutsal Kalkan',
+  'YIK 💀: TikTok (1💎)=3 Goblin | Nazar (5💎)=3 Ork | Buket (20💎)=Dev Trol | TikTok Şapka (99💎)=8 Meteor | Taç (199💎)=Kara Ejderha | Kanat/Maske (300💎)=Kıyamet',
+  'BEĞENİ & DESTEK ❤️: 50 Beğeni = 1 Şövalye + Ok Yağmuru | 500 Beğeni = 3 Okçu + 3 sn Kalkan | Takip = 1 Şövalye + Ok | Paylaş = 2 Okçu | 25 Hediye = Süper Dalga'
 ].join('\n');
 $('btnCopyGuide').onclick = async () => {
   try {
@@ -310,7 +315,6 @@ socket.on('game-state', (g) => {
 const ctl = (action) => socket.emit('game-control', { action });
 $('cPause').onclick = () => ctl('pause'); $('cNext').onclick = () => ctl('next'); $('cHeal').onclick = () => ctl('heal');
 $('cReset').onclick = () => { if (confirm('Oyun tamamen sıfırlansın mı?')) ctl('reset'); };
-$('cTeams').onclick = () => ctl('clearTeams');
 $('btnSave').onclick = () => {
   socket.emit('game-settings', {
     roundSeconds: Number($('setRound').value) || 180, castleHpMul: Number($('setHp').value) || 1,
@@ -325,7 +329,7 @@ const log = $('log');
 socket.on('game-event', (e) => {
   const u = e.user ? e.user.nickname : '';
   let t = '';
-  if (e.type === 'gift') t = `🎁 ${u}: ${e.gift.name} x${e.count} (${e.gift.diamonds} jeton)`;
+  if (e.type === 'gift') t = `🎁 ${u}: ${e.gift.name} [id:${e.gift.id}] x${e.count} (${e.gift.diamonds} jeton)`;
   else if (e.type === 'chat') t = `💬 ${u}: ${e.comment}`;
   else if (e.type === 'like') t = `❤️ ${u}: ${e.count} beğeni`;
   else if (e.type === 'follow') t = `➕ ${u} takip etti`;
